@@ -5,7 +5,9 @@
 - Repositório: `mesquitawa-dotcom/folhados-pwa`.
 - Base anterior: v26.8.2, `main` em `97c8f65225e73f981b4824370ac43ef7500f9398` (conferido em 30/11/2026).
 - Cache: `fdo-v26-8-3` (anterior `fdo-v26-8-2`).
-- Publicação: arquivos entregues em 30/11/2026 para envio pelo Wagner via **Add file → Upload files** no `main` (sessão sem permissão de envio direto ao GitHub). Commit de publicação: preencher após o envio.
+- Publicação em produção: **30/11/2026**, via PR **#27** (squash merge), commit **`4405ac7373ae0bc31aaffb313050f57a1e2fb712`** no `main`.
+- GitHub Actions: PR #27 e pós-publicação no `main` — **validate, usabilidade e firebase-rules concluídos com sucesso**. GitHub Pages — **build e deploy concluídos com sucesso**.
+- URL de produção: `https://mesquitawa-dotcom.github.io/folhados-pwa/`.
 - Restauração: v26.8.2 (`97c8f65`), por novo commit e novo identificador de cache.
 - Fonte de verdade: código vigente no `main`.
 
@@ -41,12 +43,14 @@ Executada localmente em 30/11/2026 sobre o código final.
 - 12 suítes Node (v25.1 a v26.8) — OK.
 - Chromium: smoke de boot offline, usabilidade v26.6.1 (50), porcionamento v26.6.2 (192), fluxo v26.7 (151), R2 variável v26.8 (22), etiquetas v26.8.1 (18) — OK.
 - Novo `tools/test_obs_v26_8_3.py` (32): posição e largura do campo, pausa e retorno do microfone, número na Obs não muda a quantidade, gravação na execução e no balde, totais inalterados, R2 definitiva sem Obs, Voltar preserva, nova escolha limpa, Histórico, etiqueta com Obs nas 4 faixas dentro da largura, etiqueta sem Obs idêntica à anterior, Obs longa encurtada, proteção contra HTML.
-Não executados: aparelho Android real (teclado/ditado e microfone) e impressora. CI do GitHub roda após o envio.
+- CI do GitHub: validação da estrutura, receitas, retrocompatibilidade, Rules e testes de interface — sucesso; novo teste v26.8.3: **32 verificações aprovadas**.
+Não executados: aparelho Android real (teclado/ditado e microfone) e impressora.
 
 ## 7. ARQUIVOS ALTERADOS
 Código/PWA: `index.html`, `sw.js`.
 Validação: `tools/validate_fdo.py` (versão esperada e marcadores da Obs), `tools/test_obs_v26_8_3.py` (novo).
-Este `Resumo_v26.8.3.md` é documentação da entrega.
+Workflow atualizado: `.github/workflows/validate-fdo.yml`, com execução automatizada do novo teste da Obs.
+Este `Resumo_v26.8.3.md` é a documentação da entrega publicada.
 
 ## 8. CONTINUIDADE / REVERSÃO
 Nos aparelhos: recarregar conectado (ou abrir com `?v=26.8.3`), fechar e abrir novamente e confirmar em Configurações **Versão 26.8.3 · cache fdo-v26-8-3**. Não limpar dados nem desinstalar como primeira medida.
