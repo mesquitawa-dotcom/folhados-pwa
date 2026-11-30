@@ -84,6 +84,10 @@ jobs:
         env:
           FDO_TEST_ARTIFACT_DIR: /tmp/fdo-usabilidade-tests/v26-8-1
         run: python tools/test_etiquetas_v26_8_1.py
+      - name: Testar Obs por balde v26.8.3
+        env:
+          FDO_TEST_ARTIFACT_DIR: /tmp/fdo-usabilidade-tests/obs-v26-8-3
+        run: python tools/test_obs_v26_8_3.py
       - name: Guardar evidências e telas de teste
         if: always()
         uses: actions/upload-artifact@v4

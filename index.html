@@ -2,7 +2,12 @@
 <html lang="pt-BR">
 <head>
   <!-- ════════════════════════════════════════════════════════════
-       FOLHADOS D'OURO — atualização v26.8.2
+       FOLHADOS D'OURO — atualização v26.8.3
+       NOVIDADES v26.8.3:
+       • Tela Massa reaproveitada ganha o campo "Obs:" abaixo da quantidade, registrado somente no balde (ex.: "2500 de pontas e 500 de massa fermentada").
+       • A Obs não entra na receita nem nos pesos; aparece no Histórico do balde e em uma linha própria na etiqueta das massas.
+       • Enquanto a Obs é escrita ou ditada pelo teclado, o microfone da tela pausa para números da Obs não mudarem a quantidade.
+       • Nenhuma receita, peso, fermento, tempo, dado histórico ou regra de produção foi alterado.
        NOVIDADES v26.8.2:
        • Na escolha da receita, a opção com massa reaproveitada variável mostra "MASSA LAMINADA RECONFIGURÁVEL".
        • O aviso aparece somente quando a etapa de massa reaproveitada está de fato disponível para a receita vigente.
@@ -808,6 +813,7 @@
 .aprov-card{margin:.7rem 0;padding:.85rem;border:1px solid var(--gold);border-radius:.55rem;background:var(--bg3)}
 .aprov-title{font-size:.82rem;color:var(--gl);font-weight:bold;line-height:1.35}
 .aprov-input-row{display:flex;align-items:center;gap:.45rem;margin:.75rem 0}.aprov-input-row .inp{flex:1;min-width:0;text-align:center;font-size:1.45rem;font-weight:bold}.aprov-input-row span{font-size:1rem;color:var(--mut)}
+#s-aproveitamento .aprov-obs{display:flex;align-items:flex-start;gap:.45rem;margin:-.25rem 0 .65rem}#s-aproveitamento .aprov-obs span{flex:none;padding-top:.55rem;font-size:.8rem;font-weight:bold;color:var(--gl)}#s-aproveitamento .aprov-obs textarea{flex:1;min-width:0;font-size:.8rem;line-height:1.35;padding:.5rem .65rem;resize:none}
 .aprov-quick{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin:.55rem 0}.aprov-quick button{min-height:2.6rem}
 .aprov-quick .btn-sec{padding:.55rem .35rem;border:1px solid var(--gold);border-radius:.4rem;background:var(--bg3);color:var(--gl);font-family:Georgia,serif;font-size:.72rem;font-weight:bold;cursor:pointer}
 .aprov-resumo{margin-top:.7rem;padding:.65rem;border-left:3px solid var(--gold);background:#161106;border-radius:.3rem;line-height:1.45}.aprov-resumo b{color:var(--gl)}
@@ -939,7 +945,7 @@
   <div class="cfg-sep"></div>
   <div class="cfg-t" style="font-size:1rem">📱 Este aparelho</div>
   <div class="cfg-s" id="device-info" style="font-size:.68rem;line-height:1.45;word-break:break-all">Identificação Firebase: —</div>
-  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.8.2 · cache fdo-v26-8-2 · Firebase SDK local · App Check</div>
+  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.8.3 · cache fdo-v26-8-3 · Firebase SDK local · App Check</div>
   <div class="cfg-s" id="appcheck-info" style="font-size:.68rem;line-height:1.45">App Check: verificando…</div>
   <div class="cfg-s" id="storage-info" style="font-size:.68rem;line-height:1.45">Armazenamento local: verificando…</div>
   <div class="cfg-sep"></div>
@@ -1102,6 +1108,7 @@
         <input id="aprov-qtd" class="inp" type="number" inputmode="numeric" min="0" step="2" autocomplete="off" oninput="aprovAtualizarResumo()">
         <span>g</span>
       </div>
+      <label class="aprov-obs" for="aprov-obs"><span>Obs:</span><textarea id="aprov-obs" class="inp" rows="2" maxlength="60" autocomplete="off" placeholder="Ex.: 2500 de pontas e 500 de massa fermentada" onfocus="aprovObsFoco(true)" onblur="aprovObsFoco(false)"></textarea></label>
       <div class="aprov-quick">
         <button class="btn-sec" onclick="aprovDefinirRapido(0)">Sem massa · 0 g</button>
         <button class="btn-sec" id="aprov-padrao-btn" onclick="aprovUsarPadrao()">Usar padrão</button>
@@ -2402,7 +2409,7 @@ const st={step:0,done:new Set(),sessionStart:0,rec:null,aiTimer:null,ts:0,temp:n
   ultimoLoteId:null,calcRet:'start',calcAberta:false,etqLote:null,etqRet:'start',
   fermLote:null,fermStart:0,fermMin:24,fermMax:28,lamSel:{},farinhasLotes:null,
   testeBase:null,testeReceita:null,testeMeta:null,receitaExecucao:null,receitaVisual:null,receitaEditId:null,receitaEditOriginal:null,receitaAuditId:null,receitaAuditRet:'receita-completa',
-  aprovPerfil:null,aprovBaseReceita:null,aprovEscolhido:null,
+  aprovPerfil:null,aprovBaseReceita:null,aprovEscolhido:null,aprovObs:null,
   loginOpId:null,loginFiltro:'',criandoLote:false,criandoLam:false};
 // Desbloqueio por sessão do app: o PIN é pedido só 1x por abertura (rápido p/ produção)
 let sessaoDesbloqueada=false;
@@ -3052,7 +3059,7 @@ function carregarConfig(){
 }
 function exportarBackup(){
   const chaves=['fdo_lotes','fdo_laminacoes','fdo_partidas','fdo_formas','fdo_lote_seq','fdo_operadores','fdo_farinha_lotes_atuais','fdo_sess','fdo_bat_run','fdo_sync_outbox_v25','fdo_estoque_movimentos','fdo_estoque_contagens','fdo_estoque_configuracoes','fdo_receitas_observacoes','fdo_receitas_definitivas','fdo_receitas_auditoria','fdo_estoque_outbox_v26','fdo_estoque_inicio_ts_v26','fdo_baldes_pendentes_v2661','fdo_ultimo_armario_v267'];
-  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.8.2',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
+  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.8.3',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
   chaves.forEach(k=>{ const raw=localStorage.getItem(k); if(raw!==null){ try{dados.dados[k]=JSON.parse(raw);}catch{dados.dados[k]=raw;} } });
   const blob=new Blob([JSON.stringify(dados,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
@@ -4067,6 +4074,11 @@ function loteAproveitamentoEtiqueta(lote){
   }
   return null;
 }
+// v26.8.3 — Obs registrada no balde (tela Massa reaproveitada). Fica fora da receita e dos pesos.
+function loteObsBalde(lote){
+  const pi=porcInfo(lote),a=(pi&&pi.aproveitamento)||(lote&&lote.receitaSnapshot&&lote.receitaSnapshot.aproveitamentoExecucao);
+  const o=a&&typeof a.obs==='string'?a.obs.replace(/\s+/g,' ').trim():'';return o||null;
+}
 function loteReceitaCurtaEtiqueta(lote,d){
   const r=lote&&lote.receitaSnapshot,rot=String((r&&r.rotulo)||lote&&lote.rotulo||'').trim();
   const mr=rot.match(/^R(\d+)$/i);if(mr)return 'Receita '+mr[1];
@@ -4152,6 +4164,8 @@ function desenharEtiquetaMassas(lote){
   const info=tem?(dataCurta+'  -  '+pi.temp+'°C  '+pi.fermento_horas+' horas'):dataCurta;
   let rec=lote.teste?('TESTE · '+(lote.teste.baseRotulo||lote.teste.baseReceita||d.receita)):(aprov!=null?loteReceitaCurtaEtiqueta(lote,d):d.receita);if(rec.length>30)rec=rec.slice(0,30);
   const reapTxt=aprov!=null?formatGramasEtiqueta(aprov):null,fh=ETQ_H/4,maxW=ETQ_W-24;
+  const obs=lote.teste?null:loteObsBalde(lote),obsTxt=obs?'Obs: '+obs:null; // com Obs: 3 linhas por faixa
+  const yL1=obs?34:50,yL2=obs?62:88;
   function ajustar(txt,alvo,peso,minP,limite){
     let s=alvo,lim=limite||maxW;
     while(s>minP){x.font=peso+' '+s+'px Arial, sans-serif';if(x.measureText(txt).width<=lim)break;s--;}
@@ -4162,14 +4176,19 @@ function desenharEtiquetaMassas(lote){
     const cy=i*fh;
     if(!lote.teste&&reapTxt!=null){
       const metade=ETQ_W/2,margem=14,lim=metade-(margem*2);
-      const sRec=ajustar(rec,40,'bold',24,lim),sAprov=ajustar(reapTxt,42,'bold',26,lim);
-      x.textAlign='center';x.font='bold '+sRec+'px Arial, sans-serif';x.fillText(rec,metade/2,cy+50);
-      x.lineWidth=2;x.beginPath();x.moveTo(metade,cy+14);x.lineTo(metade,cy+60);x.stroke();
-      x.font='bold '+sAprov+'px Arial, sans-serif';x.fillText(reapTxt,metade+(metade/2),cy+50);
+      const sRec=ajustar(rec,obs?32:40,'bold',obs?20:24,lim),sAprov=ajustar(reapTxt,obs?34:42,'bold',obs?22:26,lim);
+      x.textAlign='center';x.font='bold '+sRec+'px Arial, sans-serif';x.fillText(rec,metade/2,cy+yL1);
+      x.lineWidth=2;x.beginPath();x.moveTo(metade,cy+(obs?8:14));x.lineTo(metade,cy+(obs?42:60));x.stroke();
+      x.font='bold '+sAprov+'px Arial, sans-serif';x.fillText(reapTxt,metade+(metade/2),cy+yL1);
     }else{
-      const s1=ajustar(rec,44,'bold',26,maxW);x.textAlign='center';x.font='bold '+s1+'px Arial, sans-serif';x.fillText(rec,ETQ_W/2,cy+50);
+      const s1=ajustar(rec,obs?34:44,'bold',obs?20:26,maxW);x.textAlign='center';x.font='bold '+s1+'px Arial, sans-serif';x.fillText(rec,ETQ_W/2,cy+yL1);
     }
-    const s2=ajustar(info,32,'bold',20,maxW);x.textAlign='center';x.font='bold '+s2+'px Arial, sans-serif';x.fillText(info,ETQ_W/2,cy+88);
+    const s2=ajustar(info,obs?26:32,'bold',obs?18:20,maxW);x.textAlign='center';x.font='bold '+s2+'px Arial, sans-serif';x.fillText(info,ETQ_W/2,cy+yL2);
+    if(obsTxt){
+      let t=obsTxt;const s3=ajustar(t,22,'bold',14,maxW);x.font='bold '+s3+'px Arial, sans-serif';
+      while(t.length>6&&x.measureText(t).width>maxW)t=t.slice(0,-2)+'…';
+      x.textAlign='center';x.fillText(t,ETQ_W/2,cy+90);
+    }
     if(i<3){x.lineWidth=2;x.beginPath();x.moveTo(0,cy+fh);x.lineTo(ETQ_W,cy+fh);x.stroke();}
   }
   return c;
@@ -4716,7 +4735,15 @@ function aprovAbrir(preservar){
   document.getElementById('aprov-padrao').textContent='Padrão da receita: '+formatPeso(p.padrao_g);
   document.getElementById('aprov-padrao-btn').textContent='Usar padrão · '+formatPeso(p.padrao_g);
   document.getElementById('aprov-qtd').max=String(p.padrao_g);document.getElementById('aprov-qtd').value=String(valor);
+  if(!preservar)st.aprovObs=null;document.getElementById('aprov-obs').value=st.aprovObs||'';
   aprovAtualizarResumo();ir('aproveitamento');aprovVozIniciar();aprovVozAnunciar();
+}
+// v26.8.3 — observação livre deste balde (ex.: composição da massa reaproveitada). Não entra na receita nem nos pesos.
+function aprovObsLer(){const el=document.getElementById('aprov-obs');return String(el&&el.value||'').replace(/\s+/g,' ').trim().slice(0,60);}
+// Enquanto a Obs é digitada ou ditada pelo teclado, o microfone da tela pausa: números ditos na Obs não mudam a quantidade.
+function aprovObsFoco(on){
+  if(on){aprovVozParar();aprovVozStatus('🎤 Voz pausada enquanto escreve a Obs.');return;}
+  setTimeout(()=>{const el=document.getElementById('aprov-obs');if(uxTelaAtual()==='aproveitamento'&&!st.aprovRec&&document.activeElement!==el)aprovVozIniciar();},300);
 }
 function aprovDefinirRapido(g){document.getElementById('aprov-qtd').value=String(g);aprovAtualizarResumo();}
 function aprovUsarPadrao(){if(st.aprovPerfil)aprovDefinirRapido(st.aprovPerfil.padrao_g);}
@@ -4742,9 +4769,10 @@ function aprovConfirmar(){
     rec=receitaMontarEditada(base,v,base.nome,base.fermentoTemp!=null?Number(base.fermentoTemp):null,base.fermentoHoras!=null?Number(base.fermentoHoras):null);
   }
   rec.aproveitamentoExecucao={versao:1,perfil:p.id,tipo:'massa_laminada_com_manteiga',padrao_g:p.padrao_g,usado_g:g,balancaPasso_g:2,ajustado:g!==p.padrao_g};
+  const obs=aprovObsLer();if(obs)rec.aproveitamentoExecucao.obs=obs;st.aprovObs=obs||null;
   st.receitaExecucao=rec;st.aprovEscolhido=g;RECEITA=rec.passosSecos;abrirLotesFarinha();
 }
-function aprovVoltar(){st.aprovEscolhido=null;st.aprovPerfil=null;st.aprovBaseReceita=null;st.receitaExecucao=null;ir('receitas');}
+function aprovVoltar(){st.aprovEscolhido=null;st.aprovObs=null;st.aprovPerfil=null;st.aprovBaseReceita=null;st.receitaExecucao=null;ir('receitas');}
 
 // v26.8.2 — voz na tela Massa reaproveitada. O microfone fica ativo só enquanto a tela está aberta.
 // A voz apenas preenche a quantidade; a receita só muda com "confirmar" (voz ou toque).
@@ -5582,6 +5610,7 @@ function renderHist(){
         ${btnDel}
       </div>
       <div class="lote-meta">${meta}</div>
+      ${loteObsBalde(l)?`<div class="lote-meta">Obs: ${_escHtml(loteObsBalde(l))}</div>`:''}
       ${cancelado?`<div class="lote-cancelado">CANCELADO · ${l.cancelado.em||''} · ${_escHtml(l.cancelado.op||'')}</div>`:''}
       ${testeHtml}
       <div class="lote-etapas">${chips}</div>
