@@ -6078,6 +6078,7 @@ function voltarTela(){
   if(atual==='pin'){cancelarPin();return;}
   if(atual==='batimento'){batSair('batimento-lotes');return;}
   if(atual==='etiqueta'){fecharEtiqueta();return;}
+  if(atual==='etiquetas-caixas-hist'){entrarEtiquetasCaixas();return;}
   if(atual==='calc'){calcVoltar();return;}
   if(atual==='receita-edit'){voltarEditorReceita();return;}
   if(atual==='receita-auditoria'){voltarAuditoriaReceita();return;}
@@ -6351,7 +6352,7 @@ async function cxEnviar(registros,tipo,novo){
   if(uxOcupado()||!OP.pode('etiquetas'))return;
   const hist=tipo==='reimpressao',campo=hist?'hist-status':'status';
   st.imprimindo=true;cxEl('emitir').disabled=true;
-  let persistido=false,id=null,resultado=false;
+  let persistido=false,id=null,resultado=false,gravacaoFinal=false;
   try{
     const dados=cxPayload(registros);
     let arr=cxLer();
@@ -6359,14 +6360,14 @@ async function cxEnviar(registros,tipo,novo){
     if(registros.some(r=>!arr.some(a=>a.id===r.id)))throw Error('Caixa não encontrada no histórico.');
     id=crypto.randomUUID();cxSalvar(cxIniciarTentativa(arr,registros.map(r=>r.id),tipo,id,Date.now(),cxOperador()));persistido=true;
     resultado=(await btConectarEnviar(dados,(t,c)=>cxStatus(campo,t,c),true))===true;
-    cxSalvar(cxFinalizarTentativa(cxLer(),id,resultado?'enviado':'nao_confirmado'));
+    cxSalvar(cxFinalizarTentativa(cxLer(),id,resultado?'enviado':'nao_confirmado'));gravacaoFinal=true;
   }catch(e){cxStatus(campo,e.message||'Falha ao imprimir.','err');if(persistido&&!resultado){try{cxSalvar(cxFinalizarTentativa(cxLer(),id,'nao_confirmado'));}catch(_){}}}
   finally{
     st.imprimindo=false;
     if(persistido){
       if(!hist)abrirHistoricoCaixas();
       else renderHistoricoCaixas(false);
-      cxStatus('hist-status',resultado?'Dados enviados. Confira as etiquetas físicas.':'Impressão não confirmada. Confira a impressora e reimprima a mesma caixa pelo histórico.',resultado?'ok':'err');
+      cxStatus('hist-status',resultado&&gravacaoFinal?'Dados enviados. Confira as etiquetas físicas.':resultado?'Dados enviados, mas a gravação final falhou. Avise a gerência e confira a saída.':'Impressão não confirmada. Confira a impressora e reimprima a mesma caixa pelo histórico.',resultado&&gravacaoFinal?'ok':'err');
     }else{cxEl('emitir').disabled=false;}
   }
 }
