@@ -22,8 +22,15 @@ try:
     p.goto(URL+'index.html',wait_until='domcontentloaded')
     p.wait_for_function("DEVICE.bootLiberado===true && uxTelaAtual()==='start'",timeout=15000)
     p.evaluate("FB.db=null;falar=()=>{};falarForcado=()=>{};iniciarVoz=()=>{};pararVoz=()=>{};pedirWakeLock=()=>{};btConectarEnviar=async()=>true;")
-    p.evaluate("entrarEtiquetasCaixas();abrirOutrasEtiquetas();")
-    assert p.locator('#out-etq-modelos').is_visible()
+    p.evaluate("abrirMenuEtiquetas();")
+    assert p.evaluate("uxTelaAtual()==='etiquetas-menu'")
+    p.evaluate("entrarEtiquetasCaixas();cxAjustarQuantidade('num',1)")
+    assert p.locator('#cx-etq-num').input_value()=='2'
+    p.evaluate("voltarTela();abrirImpressoraEtiquetas();")
+    assert p.evaluate("uxTelaAtual()==='etiquetas-impressora'")
+    p.evaluate("voltarTela();abrirOutrasEtiquetas();")
+    assert p.locator('#out-etq-modelos button').count()==1
+    assert p.locator('#out-etq-modelos button').first.inner_text()=='Modo de preparo'
     assert p.locator('#out-etq-img').is_visible()
     assert p.locator('#out-etq-print').is_visible()
     assert not p.locator('#out-etq-nome').is_visible()
@@ -31,6 +38,7 @@ try:
     assert not p.locator('#out-etq-editor').is_visible()
     initial=p.evaluate("JSON.stringify(outModelos())")
     original=p.locator('#out-etq-img').get_attribute('src')
+    p.locator('#out-etq-gerenciar-btn').click()
     p.locator('#out-etq-editar').click()
     assert p.locator('#out-etq-texto').is_visible()
     assert p.locator('#out-etq-dock').is_visible()
@@ -66,6 +74,7 @@ try:
     assert not p.locator('#out-etq-texto').is_visible()
     assert not p.locator('#out-etq-dock').is_visible()
     assert p.locator('#out-etq-print').is_visible()
+    p.locator('#out-etq-gerenciar-btn').click()
     p.locator('#out-etq-editar').click()
     assert p.evaluate("outFormato.negrito && outFormato.escala===90")
     p.evaluate("outrasAlternarBlocos();outrasAdicionarBloco();")
@@ -106,8 +115,33 @@ try:
     p.evaluate("voltarTela()")
     assert p.evaluate("!outEmEdicao && uxTelaAtual()==='etiquetas-outras' && outTextoAtual()==='Texto preservado'")
     assert not p.locator('#out-etq-texto').is_visible()
+    p.locator('#out-etq-gerenciar-btn').click()
+    p.evaluate("outrasDuplicarModelo()")
+    assert p.evaluate("outEmEdicao && outAtual===''")
+    assert 'cópia' in p.locator('#out-etq-nome').input_value()
+    p.locator('#out-etq-salvar').click()
+    assert p.evaluate("outModelos().length")==3
+    p.locator('#out-etq-gerenciar-btn').click()
+    p.evaluate("outrasMoverModelo(-1)")
+    assert p.evaluate("outModelos()[1].id===outAtual")
+    p.evaluate("outrasExcluirModelo()")
+    assert p.evaluate("outModelos().length")==2
+    assert p.evaluate("outLer(OUT_HIST).length")==1
+    p.evaluate("outrasSelecionar('modo-preparo');outrasGerenciar();outrasExcluirModelo()")
+    assert p.evaluate("!outModelos().some(m=>m.id==='modo-preparo')")
+    p.evaluate("outrasGerenciar();outrasExcluirModelo()")
+    assert p.evaluate("outModelos().length")==0
+    assert p.locator('#out-etq-print').is_disabled()
+    p.locator('#out-etq-nova').click()
+    p.locator('#out-etq-nome').fill('Recuperado')
+    p.locator('#out-etq-texto').fill('Texto recuperado')
+    p.locator('#out-etq-salvar').click()
+    p.evaluate("ampliarPreviaEtiqueta('out-etq-img')")
+    assert p.locator('#etq-ampliar').is_visible()
+    p.evaluate("fecharPreviaEtiqueta()")
+    assert not p.locator('#etq-ampliar').is_visible()
     assert not errors,errors
     browser.close()
-    print('EDITOR OUTRAS ETIQUETAS v26.10.6 OK')
+    print('EDITOR OUTRAS ETIQUETAS v26.10.7 OK')
 finally:
   server.shutdown()

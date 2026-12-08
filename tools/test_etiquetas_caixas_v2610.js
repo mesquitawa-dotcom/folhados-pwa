@@ -80,5 +80,5 @@ const run=s=>vm.runInContext(s,ctx);
   store.set('fdo_etiquetas_caixas_v2610','{');
   assert.throws(()=>run('cxLer()'));
   assert.equal(store.get('fdo_etiquetas_caixas_v2610'),'{');
-  console.log('TESTE ETIQUETAS CAIXAS E OUTRAS v26.10.6 OK');
+  console.log('TESTE ETIQUETAS CAIXAS E OUTRAS v26.10.7 OK');
 })().catch(e=>{console.error(e);process.exitCode=1});
