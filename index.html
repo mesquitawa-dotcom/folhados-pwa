@@ -2,7 +2,11 @@
 <html lang="pt-BR">
 <head>
   <!-- ════════════════════════════════════════════════════════════
-       FOLHADOS D'OURO — atualização v26.10.5
+       FOLHADOS D'OURO — atualização v26.10.6
+       NOVIDADES v26.10.6:
+       • Editor de etiquetas avulsas com prévia fixa e controles compactos A−/A+ ao lado da prévia.
+       • Configurações avançadas e texto em área rolável, mantendo a visualização durante ajustes.
+       • Modo impressão permanece separado, sem edição acidental.
        NOVIDADES v26.10.5:
        • Outras etiquetas abre em modo impressão: modelos salvos, prévia e quantidade, sem campos de edição.
        • Editar modelo e Nova etiqueta abrem editor separado, com Salvar/Cancelar. Impressão usa somente modelo salvo ou registro do histórico.
@@ -633,6 +637,24 @@
     .etq-body{flex:1;display:flex;flex-direction:column;gap:.9rem;padding:1.2rem;overflow-y:auto;align-items:center}
     .etq-preview-box{background:#fff;border-radius:.4rem;padding:.5rem;box-shadow:0 .2rem 1rem rgba(0,0,0,.5)}
     .etq-preview{display:block;width:min(78vw,18rem);height:auto;image-rendering:pixelated}
+    /* Editor avulso: a prévia não rola com o formulário. */
+    #s-etiquetas-outras .pos-scroll{min-height:0;overscroll-behavior:contain}
+    #out-etq-dock{flex:none;background:var(--bg);border-bottom:1px solid var(--brd);padding:.28rem .55rem .35rem;z-index:2}
+    #out-etq-dock .etq-preview-box{display:flex;align-items:center;justify-content:center;padding:0;background:transparent;box-shadow:none;min-height:0}
+    #out-etq-dock .etq-preview{width:auto;max-width:100%;height:auto;max-height:min(23dvh,8rem);object-fit:contain;border-radius:.25rem;background:#fff}
+    #out-etq-dock .etq-modo{min-width:0;min-height:1.65rem;padding:.22rem .35rem;font-size:.73rem;letter-spacing:0;flex:1}
+    #out-etq-dock #out-etq-auto{flex:1.65}
+    #out-etq-dock #out-etq-alinha .etq-modo{min-height:1.4rem;font-size:.67rem}
+    #out-etq-dock #out-etq-fonte-info{font-size:.59rem;text-align:center;min-height:.65rem}
+    #s-etiquetas-outras.out-editando .pos-scroll{padding:.35rem .55rem 1rem}
+    #s-etiquetas-outras.out-editando .pos-card{padding:.45rem;margin-bottom:.35rem}
+    #s-etiquetas-outras.out-editando .inp{padding:.4rem .55rem;font-size:.82rem}
+    #s-etiquetas-outras.out-editando label{font-size:.78rem;display:block;margin:.22rem 0 .1rem}
+    #s-etiquetas-outras.out-editando .link-btn{padding:.42rem .5rem;letter-spacing:.02rem;font-size:.72rem}
+    #s-etiquetas-outras.out-editando #out-etq-acoes-edicao{display:flex;gap:.35rem;flex:none;padding:.3rem .55rem;background:var(--bg);border-top:1px solid var(--brd)}
+    #s-etiquetas-outras.out-editando #out-etq-acoes-edicao button{flex:1;width:auto!important;margin:0!important;min-height:1.9rem;padding:.4rem;font-size:.72rem;letter-spacing:0}
+    #out-etq-dock #out-etq-dock-status{font-size:.65rem;text-align:center;color:var(--red)}
+    @media(max-height:520px){#out-etq-dock .etq-preview{max-height:18dvh}#out-etq-dock{padding:.1rem .35rem}}
     .etq-status{font-size:.82rem;color:var(--mut);text-align:center;min-height:1.2rem;line-height:1.5;width:100%}
     .etq-status.ok{color:var(--grn)} .etq-status.err{color:var(--red)}
     #s-etiqueta .btn-main{width:100%}
@@ -972,7 +994,7 @@
   <div class="cfg-sep"></div>
   <div class="cfg-t" style="font-size:1rem">📱 Este aparelho</div>
   <div class="cfg-s" id="device-info" style="font-size:.68rem;line-height:1.45;word-break:break-all">Identificação Firebase: —</div>
-  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.10.5 · cache fdo-v26-10-5 · Firebase SDK local · App Check</div>
+  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.10.6 · cache fdo-v26-10-6 · Firebase SDK local · App Check</div>
   <div class="cfg-s" id="appcheck-info" style="font-size:.68rem;line-height:1.45">App Check: verificando…</div>
   <div class="cfg-s" id="storage-info" style="font-size:.68rem;line-height:1.45">Armazenamento local: verificando…</div>
   <div class="cfg-sep"></div>
@@ -1849,32 +1871,35 @@
 
 <div id="s-etiquetas-outras" class="scr off">
   <div class="hdr"><div><div class="hdr-brand">Folhados d'Ouro</div><div class="hdr-title" id="out-etq-titulo">Outras etiquetas</div></div><button class="link-btn" onclick="voltarTela()">← Voltar</button></div>
+  <div id="out-etq-dock" hidden style="display:none"><div id="out-etq-previa-fixa"></div>
+        <div id="out-etq-toolbar" style="display:flex;gap:.2rem;margin:.2rem 0">
+          <button id="out-etq-auto" class="etq-modo" onclick="outrasAlternarPreencher()">Preencher ✓</button>
+          <button class="etq-modo" onclick="outrasAjustarFonte(-1)" aria-label="Diminuir letras">A−</button>
+          <button class="etq-modo" onclick="outrasAjustarFonte(1)" aria-label="Aumentar letras">A+</button>
+          <button id="out-etq-bold" class="etq-modo" onclick="outrasAlternarNegrito()" aria-label="Negrito">B</button>
+        </div>
+        <div id="out-etq-alinha" style="display:flex;gap:.2rem;margin:.15rem 0">
+          <button class="etq-modo" data-out-align="left" onclick="outrasAlinhar('left')">Esq.</button>
+          <button class="etq-modo" data-out-align="center" onclick="outrasAlinhar('center')">Centro</button>
+          <button class="etq-modo" data-out-align="right" onclick="outrasAlinhar('right')">Dir.</button>
+        </div>
+        <div id="out-etq-fonte-info" class="ux-muted" aria-live="polite"></div>
+    <div id="out-etq-dock-status" role="status" aria-live="polite"></div>
+  </div>
   <div class="pos-scroll">
     <div class="pos-card" id="out-etq-painel-lista">
       <label for="out-etq-modelos">Modelos salvos</label>
       <select id="out-etq-modelos" class="inp" onchange="outrasSelecionar(this.value)"></select>
     </div>
     <div class="pos-card" id="out-etq-painel-edicao" hidden style="display:none">
-      <div class="pos-title">Edição de modelo</div>
-      <div class="ux-muted">As alterações só entram em uso depois de salvar.</div>
+      <div class="ux-muted">Altere o texto abaixo e acompanhe a prévia acima.</div>
       <label for="out-etq-nome">Nome para salvar (não é impresso)</label>
       <input id="out-etq-nome" class="inp" maxlength="50" placeholder="Ex.: Modo de preparo">
       <div id="out-etq-simples">
         <label for="out-etq-texto">Texto da etiqueta</label>
-        <textarea id="out-etq-texto" class="inp" rows="4" maxlength="1200" style="width:100%;resize:vertical;min-height:5rem" oninput="outrasPrevia()" placeholder="Digite ou cole o texto"></textarea>
+        <textarea id="out-etq-texto" class="inp" rows="3" maxlength="1200" style="width:100%;resize:vertical;min-height:3.2rem" oninput="outrasPrevia()" placeholder="Digite ou cole o texto"></textarea>
       </div>
       <div id="out-etq-editor">
-        <div style="display:flex;gap:.3rem;flex-wrap:wrap;margin:.4rem 0">
-          <button id="out-etq-auto" class="etq-modo" onclick="outrasAlternarPreencher()">Preencher ✓</button>
-          <button class="etq-modo" onclick="outrasAjustarFonte(-1)" aria-label="Diminuir letras">A−</button>
-          <button class="etq-modo" onclick="outrasAjustarFonte(1)" aria-label="Aumentar letras">A+</button>
-          <button id="out-etq-bold" class="etq-modo" onclick="outrasAlternarNegrito()" aria-label="Negrito">B</button>
-        </div>
-        <div id="out-etq-alinha" style="display:flex;gap:.3rem;flex-wrap:wrap;margin:.3rem 0">
-          <button class="etq-modo" data-out-align="left" onclick="outrasAlinhar('left')">Esq.</button>
-          <button class="etq-modo" data-out-align="center" onclick="outrasAlinhar('center')">Centro</button>
-          <button class="etq-modo" data-out-align="right" onclick="outrasAlinhar('right')">Dir.</button>
-        </div>
         <details class="ux-details"><summary>Margens e distribuição</summary>
           <label for="out-etq-margem">Margens</label><select id="out-etq-margem" class="inp" onchange="outrasMargem(this.value)"><option value="12">Pequena · 1,5 mm</option><option value="16">Média · 2 mm</option><option value="24">Grande · 3 mm</option></select>
           <label for="out-etq-vertical">Posição vertical</label><select id="out-etq-vertical" class="inp" onchange="outrasVertical(this.value)"><option value="center">Centralizar</option><option value="top">No alto</option><option value="spread">Distribuir pela altura</option></select>
@@ -1885,15 +1910,11 @@
           <div id="out-etq-blocos"></div>
           <button class="link-btn" id="out-etq-adicionar" onclick="outrasAdicionarBloco()">＋ Adicionar bloco</button>
         </div>
-        <div id="out-etq-fonte-info" class="ux-muted" aria-live="polite"></div>
+
       </div>
       <div id="out-etq-native-info" class="ux-muted" hidden>Texto nativo: formatação personalizada indisponível. A fonte da impressora pode diferir da prévia.</div>
     </div>
-    <div class="etq-preview-box"><img id="out-etq-img" class="etq-preview" alt="Prévia da etiqueta de texto 60 por 50 mm"></div>
-    <div id="out-etq-acoes-edicao" hidden style="display:none">
-      <button class="btn-main" id="out-etq-salvar" style="width:100%;margin-top:.5rem" onclick="outrasSalvarModelo()">💾 Salvar modelo</button>
-      <button class="link-btn" id="out-etq-cancelar" style="width:100%;margin-top:.35rem" onclick="outrasCancelarEdicao()">Cancelar edição</button>
-    </div>
+    <div id="out-etq-previa-local"><div class="etq-preview-box" id="out-etq-previa-box"><img id="out-etq-img" class="etq-preview" alt="Prévia da etiqueta de texto 60 por 50 mm"></div></div>
     <div id="out-etq-operacao">
       <label for="out-etq-copias">Quantidade de etiquetas</label>
       <div style="display:flex;align-items:center;gap:.35rem"><button class="etq-modo" onclick="outrasCopias(-1)">−</button><input id="out-etq-copias" class="inp" type="number" min="1" max="30" step="1" inputmode="numeric" value="1" oninput="outrasPrevia()" style="min-width:0;flex:1"><button class="etq-modo" onclick="outrasCopias(1)">＋</button></div>
@@ -1916,6 +1937,10 @@
     <details class="ux-details"><summary>Últimas etiquetas enviadas / reimprimir</summary><div id="out-etq-hist"></div><button class="link-btn" onclick="outrasMaisHistorico()">Mostrar mais</button></details>
     </div>
   </div>
+    <div id="out-etq-acoes-edicao" hidden style="display:none">
+      <button class="btn-main" id="out-etq-salvar" style="width:100%;margin-top:.5rem" onclick="outrasSalvarModelo()">💾 Salvar modelo</button>
+      <button class="link-btn" id="out-etq-cancelar" style="width:100%;margin-top:.35rem" onclick="outrasCancelarEdicao()">Cancelar edição</button>
+    </div>
 </div>
 
 <!-- ═══ v26.6 — CORTE/FATIAS ao final da laminação ═══ -->
@@ -3221,7 +3246,7 @@ function carregarConfig(){
 }
 function exportarBackup(){
   const chaves=['fdo_lotes','fdo_laminacoes','fdo_partidas','fdo_formas','fdo_lote_seq','fdo_operadores','fdo_farinha_lotes_atuais','fdo_sess','fdo_bat_run','fdo_sync_outbox_v25','fdo_estoque_movimentos','fdo_estoque_contagens','fdo_estoque_configuracoes','fdo_receitas_observacoes','fdo_receitas_definitivas','fdo_receitas_auditoria','fdo_estoque_outbox_v26','fdo_estoque_inicio_ts_v26','fdo_baldes_pendentes_v2661','fdo_ultimo_armario_v267','fdo_etiquetas_caixas_v2610','fdo_etq_outras_modelos','fdo_etq_outras_historico'];
-  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.10.5',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
+  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.10.6',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
   chaves.forEach(k=>{ const raw=localStorage.getItem(k); if(raw!==null){ try{dados.dados[k]=JSON.parse(raw);}catch{dados.dados[k]=raw;} } });
   const blob=new Blob([JSON.stringify(dados,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
@@ -6573,7 +6598,7 @@ function outLer(chave){
   const a=JSON.parse(raw);if(!Array.isArray(a))throw Error('Dados locais inválidos. Avise a gerência.');return a;
 }
 function outModelos(){const a=outLer(OUT_MODELOS);return a.some(x=>x.id===OUT_PREPARO.id)?a:[OUT_PREPARO,...a];}
-function outStatus(t,c){const el=outEl('status');el.textContent=t;el.className='etq-status'+(c?' '+c:'');}
+function outStatus(t,c){const el=outEl('status');el.textContent=t;el.className='etq-status'+(c?' '+c:'');const dock=outEl('dock-status');if(dock)dock.textContent=outEmEdicao&&c==='err'?t:'';}
 function outMetodo(){return LS.g('fdo_etq_outras_metodo','imagem')==='nativo'?'nativo':'imagem';}
 function outrasDefinirMetodo(v){if(uxOcupado()||outEmEdicao||!OP.pode('etiquetas'))return;if(v==='nativo'&&outFormato&&outFormato.modo==='blocos'){outEl('metodo').value='imagem';outStatus('Para imprimir blocos, use Imagem.','err');return;}LS.s('fdo_etq_outras_metodo',v==='nativo'?'nativo':'imagem');outAtualizarEditor();outrasPrevia();}
 function outValidar(texto,copias){
@@ -6702,7 +6727,8 @@ function outAtualizarEditor(){
   outEl('auto').textContent=f.auto?'Preencher ✓':'Preencher';
   outEl('margem').value=String(f.margem);outEl('vertical').value=f.vertical;
   outEl('alinha').querySelectorAll('[data-out-align]').forEach(b=>{const ok=f.align===b.dataset.outAlign;b.classList.toggle('sel',ok);b.setAttribute('aria-pressed',String(ok));b.disabled=blocos;});
-  outEl('editor').querySelectorAll('[aria-label="Diminuir letras"],[aria-label="Aumentar letras"]').forEach(b=>b.disabled=blocos);
+  outEl('dock').querySelectorAll('[aria-label="Diminuir letras"],[aria-label="Aumentar letras"]').forEach(b=>b.disabled=blocos);
+  outVisivel(outEl('toolbar'),!blocos);outVisivel(outEl('alinha'),!blocos);
   if(blocos)outRenderBlocos();
 }
 function outEditar(){if(!outEmEdicao||uxOcupado()||!OP.pode('etiquetas')||outMetodo()==='nativo')return false;if(!outFormato)outFormato=outPadrao();if(outFormato.modo==='legado')outFormato={...outPadrao(),auto:false,vertical:'top'};return true;}
@@ -6787,6 +6813,10 @@ function outAtualizarModelos(){
   el.value=outAtual;
 }
 function outSincronizarTela(){
+  document.getElementById('s-etiquetas-outras').classList.toggle('out-editando',outEmEdicao);
+  outVisivel(outEl('dock'),outEmEdicao);
+  outEl(outEmEdicao?'previa-fixa':'previa-local').append(outEl('previa-box'));
+  outEl('dock-status').textContent='';
   outVisivel(outEl('painel-lista'),!outEmEdicao);outVisivel(outEl('painel-edicao'),outEmEdicao);
   outVisivel(outEl('operacao'),!outEmEdicao);outVisivel(outEl('acoes-edicao'),outEmEdicao);
   outVisivel(outEl('opcoes-impressao'),!outEmEdicao);
@@ -6816,7 +6846,7 @@ function outAbrirEdicao(m){
   outAnteriorMetodo=outMetodo();outEmEdicao=true;outAtual=m?m.id:'';
   outEl('nome').value=m?m.nome:'';outEl('texto').value=m?m.texto:'';
   outCarregarFormato(m);outSincronizarTela();outrasPrevia();
-  outEl('painel-edicao').scrollIntoView({block:'start'});
+  outEl('painel-edicao').closest('.pos-scroll').scrollTop=0;
 }
 function outrasNova(){outAbrirEdicao(null);}
 function outrasEditarModelo(){

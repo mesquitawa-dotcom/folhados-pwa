@@ -33,6 +33,7 @@ try:
     original=p.locator('#out-etq-img').get_attribute('src')
     p.locator('#out-etq-editar').click()
     assert p.locator('#out-etq-texto').is_visible()
+    assert p.locator('#out-etq-dock').is_visible()
     assert not p.locator('#out-etq-print').is_visible()
     p.locator('#out-etq-texto').fill('Alteração que não será salva')
     p.evaluate("outrasImprimir()")
@@ -47,7 +48,15 @@ try:
     assert not p.locator('#out-etq-salvar').is_disabled()
     sizes=p.evaluate("outDesenhar(outTextoAtual(),outFormatoSnapshot()).outLayout.tamanhos")
     assert sizes[0]>35,sizes
-    p.evaluate("outrasAjustarFonte(-1);outrasAlinhar('center');outrasAlternarNegrito();")
+    p.set_viewport_size({'width':360,'height':640})
+    p.evaluate("outEl('painel-edicao').closest('.pos-scroll').scrollTop=9999")
+    assert p.evaluate("outEl('dock').getBoundingClientRect().bottom<=innerHeight && outEl('img').getBoundingClientRect().top>=0")
+    before=p.locator('#out-etq-img').get_attribute('src')
+    p.locator('#out-etq-dock button[aria-label="Diminuir letras"]').click()
+    assert p.locator('#out-etq-img').get_attribute('src')!=before
+    p.locator('#out-etq-dock button[data-out-align="center"]').click()
+    p.locator('#out-etq-bold').click()
+    p.set_viewport_size({'width':390,'height':844})
     assert p.evaluate("outDesenhar(outTextoAtual(),outFormatoSnapshot()).outLayout.tamanhos[0]")<sizes[0]
     assert p.evaluate("outFormato.align==='center' && outFormato.negrito")
     p.locator('#out-etq-salvar').click()
@@ -55,12 +64,15 @@ try:
     assert saved['formato']['negrito'] and saved['formato']['align']=='center'
     assert saved['texto']=='Texto teste\n\nEita etiqueta boa'
     assert not p.locator('#out-etq-texto').is_visible()
+    assert not p.locator('#out-etq-dock').is_visible()
     assert p.locator('#out-etq-print').is_visible()
     p.locator('#out-etq-editar').click()
     assert p.evaluate("outFormato.negrito && outFormato.escala===90")
     p.evaluate("outrasAlternarBlocos();outrasAdicionarBloco();")
     p.locator('#out-etq-blocos textarea').nth(0).fill('ATENÇÃO')
     p.locator('#out-etq-blocos textarea').nth(1).fill('Manter congelado a -18°C')
+    assert p.locator('#out-etq-dock').is_visible()
+    assert not p.locator('#out-etq-toolbar').is_visible()
     p.evaluate("outFormato.blocos[0].tamanho=85;outFormato.blocos[0].negrito=true;outFormato.blocos[0].align='center';outrasVertical('spread');outrasSalvarModelo();")
     lay=p.evaluate("outDesenhar(outTextoAtual(),outFormatoSnapshot()).outLayout")
     assert len(lay['tamanhos'])==2 and lay['tamanhos'][0]>lay['tamanhos'][1],lay
@@ -96,6 +108,6 @@ try:
     assert not p.locator('#out-etq-texto').is_visible()
     assert not errors,errors
     browser.close()
-    print('EDITOR OUTRAS ETIQUETAS v26.10.5 OK')
+    print('EDITOR OUTRAS ETIQUETAS v26.10.6 OK')
 finally:
   server.shutdown()
