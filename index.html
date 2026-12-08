@@ -2,7 +2,11 @@
 <html lang="pt-BR">
 <head>
   <!-- ════════════════════════════════════════════════════════════
-       FOLHADOS D'OURO — atualização v26.10.4
+       FOLHADOS D'OURO — atualização v26.10.5
+       NOVIDADES v26.10.5:
+       • Outras etiquetas abre em modo impressão: modelos salvos, prévia e quantidade, sem campos de edição.
+       • Editar modelo e Nova etiqueta abrem editor separado, com Salvar/Cancelar. Impressão usa somente modelo salvo ou registro do histórico.
+       • Histórico e formatação preservados; nenhuma alteração nas etiquetas de caixas ou de produção.
        NOVIDADES v26.10.4:
        • Editor de etiquetas: rejeição imediata de textos que excedem a altura mínima; controles avançados recolhidos no modo simples.
        • Teste de navegador verifica retorno ao texto simples e bloqueio de excesso de linhas.
@@ -968,7 +972,7 @@
   <div class="cfg-sep"></div>
   <div class="cfg-t" style="font-size:1rem">📱 Este aparelho</div>
   <div class="cfg-s" id="device-info" style="font-size:.68rem;line-height:1.45;word-break:break-all">Identificação Firebase: —</div>
-  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.10.4 · cache fdo-v26-10-4 · Firebase SDK local · App Check</div>
+  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.10.5 · cache fdo-v26-10-5 · Firebase SDK local · App Check</div>
   <div class="cfg-s" id="appcheck-info" style="font-size:.68rem;line-height:1.45">App Check: verificando…</div>
   <div class="cfg-s" id="storage-info" style="font-size:.68rem;line-height:1.45">Armazenamento local: verificando…</div>
   <div class="cfg-sep"></div>
@@ -1844,12 +1848,15 @@
 </div>
 
 <div id="s-etiquetas-outras" class="scr off">
-  <div class="hdr"><div><div class="hdr-brand">Folhados d'Ouro</div><div class="hdr-title">Outras etiquetas</div></div><button class="link-btn" onclick="voltarTela()">← Voltar</button></div>
+  <div class="hdr"><div><div class="hdr-brand">Folhados d'Ouro</div><div class="hdr-title" id="out-etq-titulo">Outras etiquetas</div></div><button class="link-btn" onclick="voltarTela()">← Voltar</button></div>
   <div class="pos-scroll">
-    <div class="pos-card">
+    <div class="pos-card" id="out-etq-painel-lista">
       <label for="out-etq-modelos">Modelos salvos</label>
       <select id="out-etq-modelos" class="inp" onchange="outrasSelecionar(this.value)"></select>
-      <button class="link-btn" onclick="outrasNova()">＋ Nova etiqueta</button>
+    </div>
+    <div class="pos-card" id="out-etq-painel-edicao" hidden style="display:none">
+      <div class="pos-title">Edição de modelo</div>
+      <div class="ux-muted">As alterações só entram em uso depois de salvar.</div>
       <label for="out-etq-nome">Nome para salvar (não é impresso)</label>
       <input id="out-etq-nome" class="inp" maxlength="50" placeholder="Ex.: Modo de preparo">
       <div id="out-etq-simples">
@@ -1881,14 +1888,23 @@
         <div id="out-etq-fonte-info" class="ux-muted" aria-live="polite"></div>
       </div>
       <div id="out-etq-native-info" class="ux-muted" hidden>Texto nativo: formatação personalizada indisponível. A fonte da impressora pode diferir da prévia.</div>
-      <button class="link-btn" onclick="outrasSalvarModelo()">💾 Salvar modelo</button>
-      <label for="out-etq-copias">Quantidade de etiquetas</label>
-      <div style="display:flex;align-items:center;gap:.35rem"><button class="etq-modo" onclick="outrasCopias(-1)">−</button><input id="out-etq-copias" class="inp" type="number" min="1" max="30" step="1" inputmode="numeric" value="1" oninput="outrasPrevia()" style="min-width:0;flex:1"><button class="etq-modo" onclick="outrasCopias(1)">＋</button></div>
     </div>
     <div class="etq-preview-box"><img id="out-etq-img" class="etq-preview" alt="Prévia da etiqueta de texto 60 por 50 mm"></div>
-    <div class="ux-muted">Sem código individual e sem movimento de estoque. O texto é ajustado à etiqueta de 60 × 50 mm.</div>
-    <button class="btn-main" id="out-etq-print" style="width:100%;margin-top:.5rem" onclick="outrasImprimir()">🖨 Imprimir</button>
+    <div id="out-etq-acoes-edicao" hidden style="display:none">
+      <button class="btn-main" id="out-etq-salvar" style="width:100%;margin-top:.5rem" onclick="outrasSalvarModelo()">💾 Salvar modelo</button>
+      <button class="link-btn" id="out-etq-cancelar" style="width:100%;margin-top:.35rem" onclick="outrasCancelarEdicao()">Cancelar edição</button>
+    </div>
+    <div id="out-etq-operacao">
+      <label for="out-etq-copias">Quantidade de etiquetas</label>
+      <div style="display:flex;align-items:center;gap:.35rem"><button class="etq-modo" onclick="outrasCopias(-1)">−</button><input id="out-etq-copias" class="inp" type="number" min="1" max="30" step="1" inputmode="numeric" value="1" oninput="outrasPrevia()" style="min-width:0;flex:1"><button class="etq-modo" onclick="outrasCopias(1)">＋</button></div>
+      <button class="btn-main" id="out-etq-print" style="width:100%;margin-top:.5rem" onclick="outrasImprimir()">🖨 Imprimir</button>
+      <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.6rem">
+        <button class="link-btn" id="out-etq-editar" onclick="outrasEditarModelo()" style="flex:1">✎ Editar modelo</button>
+        <button class="link-btn" id="out-etq-nova" onclick="outrasNova()" style="flex:1">＋ Nova etiqueta</button>
+      </div>
+    </div>
     <div class="etq-status" id="out-etq-status" role="status" aria-live="polite"></div>
+    <div id="out-etq-opcoes-impressao">
     <details class="ux-details"><summary>Configurações de impressão</summary>
       <label for="out-etq-modo">Linguagem da impressora (imagem)</label>
       <select class="inp" id="out-etq-modo" onchange="setPrintMode(this.value)"><option value="escpos">ESC/POS</option><option value="tspl">TSPL</option><option value="cpcl">CPCL</option></select>
@@ -1898,6 +1914,7 @@
     </details>
     <div id="out-etq-diag" class="etq-diag" style="display:none"></div>
     <details class="ux-details"><summary>Últimas etiquetas enviadas / reimprimir</summary><div id="out-etq-hist"></div><button class="link-btn" onclick="outrasMaisHistorico()">Mostrar mais</button></details>
+    </div>
   </div>
 </div>
 
@@ -3204,7 +3221,7 @@ function carregarConfig(){
 }
 function exportarBackup(){
   const chaves=['fdo_lotes','fdo_laminacoes','fdo_partidas','fdo_formas','fdo_lote_seq','fdo_operadores','fdo_farinha_lotes_atuais','fdo_sess','fdo_bat_run','fdo_sync_outbox_v25','fdo_estoque_movimentos','fdo_estoque_contagens','fdo_estoque_configuracoes','fdo_receitas_observacoes','fdo_receitas_definitivas','fdo_receitas_auditoria','fdo_estoque_outbox_v26','fdo_estoque_inicio_ts_v26','fdo_baldes_pendentes_v2661','fdo_ultimo_armario_v267','fdo_etiquetas_caixas_v2610','fdo_etq_outras_modelos','fdo_etq_outras_historico'];
-  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.10.4',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
+  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.10.5',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
   chaves.forEach(k=>{ const raw=localStorage.getItem(k); if(raw!==null){ try{dados.dados[k]=JSON.parse(raw);}catch{dados.dados[k]=raw;} } });
   const blob=new Blob([JSON.stringify(dados,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
@@ -6168,6 +6185,7 @@ function voltarTela(){
   if(atual==='pin'){cancelarPin();return;}
   if(atual==='batimento'){batSair('batimento-lotes');return;}
   if(atual==='etiqueta'){fecharEtiqueta();return;}
+  if(atual==='etiquetas-outras'&&outEmEdicao){outrasCancelarEdicao();return;}
   if(atual==='etiquetas-caixas-hist'||atual==='etiquetas-outras'){entrarEtiquetasCaixas();return;}
   if(atual==='calc'){calcVoltar();return;}
   if(atual==='receita-edit'){voltarEditorReceita();return;}
@@ -6548,7 +6566,7 @@ function cxNativePayload(registros){
   }
   return etqNativeBytes(s);
 }
-let outAtual='',outLimite=20,outFormato=null;
+let outAtual='',outLimite=20,outFormato=null,outEmEdicao=false,outSelecionado=null,outAnteriorMetodo='imagem';
 function outEl(id){return document.getElementById('out-etq-'+id);}
 function outLer(chave){
   const raw=localStorage.getItem(chave);if(raw===null)return [];
@@ -6557,7 +6575,7 @@ function outLer(chave){
 function outModelos(){const a=outLer(OUT_MODELOS);return a.some(x=>x.id===OUT_PREPARO.id)?a:[OUT_PREPARO,...a];}
 function outStatus(t,c){const el=outEl('status');el.textContent=t;el.className='etq-status'+(c?' '+c:'');}
 function outMetodo(){return LS.g('fdo_etq_outras_metodo','imagem')==='nativo'?'nativo':'imagem';}
-function outrasDefinirMetodo(v){if(st.imprimindo)return;if(v==='nativo'&&outFormato&&outFormato.modo==='blocos'){outEl('metodo').value='imagem';outStatus('Para imprimir blocos, use Imagem.','err');return;}LS.s('fdo_etq_outras_metodo',v==='nativo'?'nativo':'imagem');outAtualizarEditor();outrasPrevia();}
+function outrasDefinirMetodo(v){if(uxOcupado()||outEmEdicao||!OP.pode('etiquetas'))return;if(v==='nativo'&&outFormato&&outFormato.modo==='blocos'){outEl('metodo').value='imagem';outStatus('Para imprimir blocos, use Imagem.','err');return;}LS.s('fdo_etq_outras_metodo',v==='nativo'?'nativo':'imagem');outAtualizarEditor();outrasPrevia();}
 function outValidar(texto,copias){
   if(typeof texto!=='string'||!texto.trim()||texto.length>1200)throw Error('Digite um texto de até 1200 caracteres.');
   if(!Number.isInteger(copias)||copias<1||copias>30)throw Error('Informe de 1 a 30 etiquetas.');
@@ -6669,10 +6687,11 @@ function outDesenhar(texto,formato){
   c.outLayout=lay;return c;
 }
 function outTextoAtual(){
+  if(!outEmEdicao&&outSelecionado)return outSelecionado.texto;
   if(outFormato&&outFormato.modo==='blocos')return outFormato.blocos.map(b=>b.texto).filter(t=>t.trim()).join('\n\n');
   return outEl('texto').value;
 }
-function outFormatoSnapshot(){return outNormalizar(outFormato);}
+function outFormatoSnapshot(){return outNormalizar(!outEmEdicao&&outSelecionado?outSelecionado.formato:outFormato);}
 function outVisivel(el,on){el.hidden=!on;el.style.display=on?'':'none';}
 function outAtualizarEditor(){
   const f=outFormato||outPadrao(),native=outMetodo()==='nativo',blocos=f.modo==='blocos';
@@ -6686,14 +6705,14 @@ function outAtualizarEditor(){
   outEl('editor').querySelectorAll('[aria-label="Diminuir letras"],[aria-label="Aumentar letras"]').forEach(b=>b.disabled=blocos);
   if(blocos)outRenderBlocos();
 }
-function outEditar(){if(uxOcupado()||!OP.pode('etiquetas')||outMetodo()==='nativo')return false;if(!outFormato)outFormato=outPadrao();if(outFormato.modo==='legado')outFormato={...outPadrao(),auto:false,vertical:'top'};return true;}
+function outEditar(){if(!outEmEdicao||uxOcupado()||!OP.pode('etiquetas')||outMetodo()==='nativo')return false;if(!outFormato)outFormato=outPadrao();if(outFormato.modo==='legado')outFormato={...outPadrao(),auto:false,vertical:'top'};return true;}
 function outrasAlternarPreencher(){if(!outEditar()||outFormato.modo==='blocos')return;outFormato.auto=!outFormato.auto;outFormato.escala=100;outAtualizarEditor();outrasPrevia();}
 function outrasAjustarFonte(dir){if(!outEditar()||outFormato.modo==='blocos')return;const f=outFormato;if(f.auto)f.escala=Math.max(25,Math.min(100,f.escala+dir*10));else f.tamanho=Math.max(15,Math.min(160,f.tamanho+dir*4));outrasPrevia();}
 function outrasAlternarNegrito(){if(!outEditar()||outFormato.modo==='blocos')return;outFormato.negrito=!outFormato.negrito;outAtualizarEditor();outrasPrevia();}
 function outrasAlinhar(v){if(!outEditar()||outFormato.modo==='blocos')return;outFormato.align=['left','center','right'].includes(v)?v:'left';outAtualizarEditor();outrasPrevia();}
 function outrasMargem(v){if(!outEditar())return;outFormato.margem=[12,16,24].includes(Number(v))?Number(v):16;outrasPrevia();}
 function outrasVertical(v){if(!outEditar())return;outFormato.vertical=['top','center','spread'].includes(v)?v:'center';outrasPrevia();}
-function outrasCopias(delta){if(uxOcupado()||!OP.pode('etiquetas'))return;outEl('copias').value=Math.max(1,Math.min(30,(Number(outEl('copias').value)||1)+delta));outrasPrevia();}
+function outrasCopias(delta){if(outEmEdicao||uxOcupado()||!OP.pode('etiquetas'))return;outEl('copias').value=Math.max(1,Math.min(30,(Number(outEl('copias').value)||1)+delta));outrasPrevia();}
 function outrasAlternarBlocos(){
   if(!outEditar())return;
   if(outFormato.modo==='blocos'){
@@ -6763,53 +6782,89 @@ function outPayload(texto,copias,metodo,formato){
 }
 function outAtualizarModelos(){
   const el=outEl('modelos');el.replaceChildren();
-  const n=document.createElement('option');n.value='';n.textContent='Nova etiqueta / texto livre';el.append(n);
+  if(outSelecionado&&outSelecionado.historico){const n=document.createElement('option');n.value='';n.textContent='Histórico: '+outSelecionado.nome;el.append(n);}
   outModelos().forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.nome;el.append(o);});
   el.value=outAtual;
 }
+function outSincronizarTela(){
+  outVisivel(outEl('painel-lista'),!outEmEdicao);outVisivel(outEl('painel-edicao'),outEmEdicao);
+  outVisivel(outEl('operacao'),!outEmEdicao);outVisivel(outEl('acoes-edicao'),outEmEdicao);
+  outVisivel(outEl('opcoes-impressao'),!outEmEdicao);
+  outEl('titulo').textContent=outEmEdicao?(outAtual?'Editar etiqueta':'Nova etiqueta'):'Outras etiquetas';
+  outEl('editar').disabled=!outSelecionado||!!outSelecionado.historico;
+  if(outEmEdicao){const d=outEl('editor').querySelector('details');if(d)d.open=false;}
+}
+function outSelecionarRegistro(m,historico=false){
+  if(!m)throw Error('Modelo não encontrado.');
+  const formato=historico&&!m.formato?{...outPadrao(),modo:'legado',auto:false,vertical:'top'}:outNormalizar(m.formato);
+  outSelecionado={id:historico?'':m.id,nome:m.nome,texto:m.texto,formato,historico,metodo:m.metodo};
+  outAtual=outSelecionado.id;outEmEdicao=false;
+  outEl('nome').value=m.nome;outEl('texto').value=m.texto;
+  outCarregarFormato(m,historico);outAtualizarModelos();outSincronizarTela();outrasPrevia();
+}
 function abrirOutrasEtiquetas(){
   if(uxOcupado())return;
-  exigeP('etiquetas',()=>{try{outAtual=OUT_PREPARO.id;outLimite=20;outEl('modo').value=getPrintMode();outEl('metodo').value=outMetodo();outEl('copias').value=1;outAtualizarModelos();outrasSelecionar(outAtual);outrasRenderHistorico();ir('etiquetas-outras');}catch(e){alert(e.message);}});
+  exigeP('etiquetas',()=>{try{outEmEdicao=false;outSelecionado=null;outAtual='';outLimite=20;outEl('modo').value=getPrintMode();outEl('copias').value=1;outrasSelecionar(OUT_PREPARO.id);outrasRenderHistorico();ir('etiquetas-outras');}catch(e){alert(e.message);}});
 }
 function outrasSelecionar(id){
-  if(uxOcupado()||!OP.pode('etiquetas'))return;
-  const m=outModelos().find(x=>x.id===id);outAtual=m?m.id:'';outEl('modelos').value=outAtual;
-  outEl('nome').value=m?m.nome:'';outEl('texto').value=m?m.texto:'';outCarregarFormato(m);outrasPrevia();
+  if(outEmEdicao||uxOcupado()||!OP.pode('etiquetas'))return;
+  try{const m=outModelos().find(x=>x.id===id);if(!m){outAtualizarModelos();return;}outSelecionarRegistro(m);}
+  catch(e){outStatus(e.message,'err');}
 }
-function outrasNova(){if(uxOcupado()||!OP.pode('etiquetas'))return;outrasSelecionar('');const area=outEl('simples');if(outFormato&&outFormato.modo==='simples'){outVisivel(area,true);outEl('blocos-area').hidden=true;outEl('blocos-area').style.display='none';}const detalhes=outEl('editor').querySelector('details');if(detalhes)detalhes.open=false;}
+function outAbrirEdicao(m){
+  if(outEmEdicao||uxOcupado()||!OP.pode('etiquetas'))return;
+  outAnteriorMetodo=outMetodo();outEmEdicao=true;outAtual=m?m.id:'';
+  outEl('nome').value=m?m.nome:'';outEl('texto').value=m?m.texto:'';
+  outCarregarFormato(m);outSincronizarTela();outrasPrevia();
+  outEl('painel-edicao').scrollIntoView({block:'start'});
+}
+function outrasNova(){outAbrirEdicao(null);}
+function outrasEditarModelo(){
+  if(outEmEdicao||uxOcupado()||!OP.pode('etiquetas')||!outSelecionado||outSelecionado.historico)return;
+  const m=outModelos().find(x=>x.id===outSelecionado.id);
+  if(m)outAbrirEdicao(m);else outStatus('Modelo não encontrado.','err');
+}
+function outrasCancelarEdicao(){
+  if(!outEmEdicao||uxOcupado()||!OP.pode('etiquetas'))return;
+  if(!confirm('Sair da edição sem salvar as alterações?'))return;
+  const m=outSelecionado;
+  if(m){outSelecionarRegistro(m,!!m.historico);if(outAnteriorMetodo==='nativo'&&outFormato.modo!=='blocos'){LS.s('fdo_etq_outras_metodo','nativo');outEl('metodo').value='nativo';outrasPrevia();}}
+  else {outEmEdicao=false;outrasSelecionar(OUT_PREPARO.id);}
+  outEl('painel-lista').scrollIntoView({block:'start'});
+}
 function outrasPrevia(){
   if(st.imprimindo)return;
-  try{const b=outValidar(outTextoAtual(),Number(outEl('copias').value)),native=outMetodo()==='nativo';const c=outDesenhar(b.texto,native?null:outFormatoSnapshot());
+  try{const b=outValidar(outTextoAtual(),outEmEdicao?1:Number(outEl('copias').value)),native=!outEmEdicao&&outMetodo()==='nativo';const c=outDesenhar(b.texto,native?null:outFormatoSnapshot());
     if(native)outNativePayload(b.texto,b.copias);
     const lay=c.outLayout;outEl('fonte-info').textContent=lay?'Fonte na etiqueta: '+lay.tamanhos.join(' / ')+' px'+(lay.reduzido?' · ajustada para caber':''):'';
-    outEl('img').src=c.toDataURL('image/png');outVisivel(outEl('img'),true);outEl('print').disabled=false;outStatus('');
-  }catch(e){outEl('fonte-info').textContent='';outVisivel(outEl('img'),false);outEl('print').disabled=true;outStatus(e.message,'err');}
+    outEl('img').src=c.toDataURL('image/png');outVisivel(outEl('img'),true);outEl('print').disabled=outEmEdicao;outEl('salvar').disabled=!outEmEdicao;outStatus('');
+  }catch(e){outEl('fonte-info').textContent='';outVisivel(outEl('img'),false);outEl('print').disabled=true;outEl('salvar').disabled=true;outStatus(e.message,'err');}
 }
 function outrasSalvarModelo(){
-  if(uxOcupado()||!OP.pode('etiquetas'))return;
+  if(!outEmEdicao||uxOcupado()||!OP.pode('etiquetas'))return;
   try{const nome=outEl('nome').value.trim();if(!nome||nome.length>50)throw Error('Informe um nome de até 50 caracteres.');
     const b=outValidar(outTextoAtual(),1),formato=outFormatoSnapshot();outDesenhar(b.texto,formato);
     const arr=outLer(OUT_MODELOS),atual=outModelos().find(m=>m.id===outAtual);
     let id=outAtual;
     if(atual){if(!confirm('Atualizar o modelo '+atual.nome+'?'))return;}else id=crypto.randomUUID();
     if(outModelos().some(m=>m.id!==id&&m.nome.toLowerCase()===nome.toLowerCase()))throw Error('Já existe um modelo com este nome.');
-    LS.s(OUT_MODELOS,[...arr.filter(m=>m.id!==id),{id,nome,texto:b.texto,formato}]);outAtual=id;outAtualizarModelos();outStatus('Modelo salvo.','ok');
+    const modelo={id,nome,texto:b.texto,formato};LS.s(OUT_MODELOS,[...arr.filter(m=>m.id!==id),modelo]);outSelecionarRegistro(modelo);outStatus('Modelo salvo. Pronto para imprimir.','ok');outEl('painel-lista').scrollIntoView({block:'start'});
   }catch(e){outStatus(e.message,'err');}
 }
 async function outrasImprimir(){
-  if(uxOcupado()||!OP.pode('etiquetas'))return;
+  if(outEmEdicao||!outSelecionado||uxOcupado()||!OP.pode('etiquetas'))return;
   let id=null,enviado=false;
   try{
     const b=outValidar(outTextoAtual(),Number(outEl('copias').value)),metodo=outMetodo(),formato=outFormatoSnapshot(),dados=outPayload(b.texto,b.copias,metodo,formato);
     if(metodo==='nativo'&&b.copias>1&&!confirm('Já conferiu uma etiqueta em texto nativo? Imprimir '+b.copias+' cópias?'))return;
     st.imprimindo=true;outEl('print').disabled=true;
-    id=crypto.randomUUID();const rec={id,nome:outEl('nome').value.trim()||'Texto livre',texto:b.texto,copias:b.copias,ts:Date.now(),operador:getOp(),status:'iniciado',metodo,formato};
+    id=crypto.randomUUID();const rec={id,nome:outSelecionado.nome,texto:b.texto,copias:b.copias,ts:Date.now(),operador:getOp(),status:'iniciado',metodo,formato};
     LS.s(OUT_HIST,[...outLer(OUT_HIST),rec]);
     enviado=(await btConectarEnviar(dados,outStatus,true,20,metodo==='nativo'?'tspl':null,'out-etq-diag'))===true;
     LS.s(OUT_HIST,outLer(OUT_HIST).map(r=>r.id===id?{...r,status:enviado?'enviado':'nao_confirmado'}:r));
     outStatus(enviado?'Dados enviados. Confira as etiquetas físicas.':'Envio não confirmado. Confira a saída antes de tentar novamente.',enviado?'ok':'err');
   }catch(e){outStatus((enviado?'Dados enviados, mas o histórico não foi concluído. ':'')+e.message,'err');}
-  finally{st.imprimindo=false;outEl('print').disabled=false;try{outrasRenderHistorico();}catch(e){outStatus(e.message,'err');}}
+  finally{st.imprimindo=false;outEl('print').disabled=outEmEdicao||!outSelecionado;try{outrasRenderHistorico();}catch(e){outStatus(e.message,'err');}}
 }
 function outrasRenderHistorico(){
   const el=outEl('hist');el.replaceChildren();
@@ -6817,10 +6872,10 @@ function outrasRenderHistorico(){
   if(!arr.length){el.textContent='Nenhuma impressão registrada.';return;}
   arr.slice(0,outLimite).forEach(r=>{
     const b=document.createElement('button');b.className='link-btn';b.style.display='block';b.textContent=r.nome+' · '+r.copias+' un. · '+new Date(r.ts).toLocaleString('pt-BR')+' · '+(r.status==='enviado'?'Enviado':'Não confirmado');
-    b.onclick=()=>{if(uxOcupado()||!OP.pode('etiquetas'))return;outAtual='';outEl('modelos').value='';outEl('nome').value=r.nome;outEl('texto').value=r.texto;outEl('copias').value=r.copias;outCarregarFormato(r,true);outrasPrevia();};el.append(b);
+    b.onclick=()=>{if(outEmEdicao||uxOcupado()||!OP.pode('etiquetas'))return;outEl('copias').value=r.copias;outSelecionarRegistro(r,true);outEl('painel-lista').scrollIntoView({block:'start'});};el.append(b);
   });
 }
-function outrasMaisHistorico(){if(!uxOcupado()){outLimite+=20;outrasRenderHistorico();}}
+function outrasMaisHistorico(){if(!outEmEdicao&&!uxOcupado()){outLimite+=20;outrasRenderHistorico();}}
 // END OUTRAS ETIQUETAS V26102
 
 

@@ -22,20 +22,41 @@ try:
     p.goto(URL+'index.html',wait_until='domcontentloaded')
     p.wait_for_function("DEVICE.bootLiberado===true && uxTelaAtual()==='start'",timeout=15000)
     p.evaluate("FB.db=null;falar=()=>{};falarForcado=()=>{};iniciarVoz=()=>{};pararVoz=()=>{};pedirWakeLock=()=>{};btConectarEnviar=async()=>true;")
-    p.evaluate("entrarEtiquetasCaixas();abrirOutrasEtiquetas();outrasNova();")
+    p.evaluate("entrarEtiquetasCaixas();abrirOutrasEtiquetas();")
+    assert p.locator('#out-etq-modelos').is_visible()
+    assert p.locator('#out-etq-img').is_visible()
+    assert p.locator('#out-etq-print').is_visible()
+    assert not p.locator('#out-etq-nome').is_visible()
+    assert not p.locator('#out-etq-texto').is_visible()
+    assert not p.locator('#out-etq-editor').is_visible()
+    initial=p.evaluate("JSON.stringify(outModelos())")
+    original=p.locator('#out-etq-img').get_attribute('src')
+    p.locator('#out-etq-editar').click()
+    assert p.locator('#out-etq-texto').is_visible()
+    assert not p.locator('#out-etq-print').is_visible()
+    p.locator('#out-etq-texto').fill('Alteração que não será salva')
+    p.evaluate("outrasImprimir()")
+    assert p.evaluate("outLer(OUT_HIST).length")==0
+    p.locator('#out-etq-cancelar').click()
+    assert p.evaluate("JSON.stringify(outModelos())")==initial
+    assert p.locator('#out-etq-img').get_attribute('src')==original
+    assert not p.locator('#out-etq-texto').is_visible()
+    p.locator('#out-etq-nova').click()
     p.locator('#out-etq-nome').fill('Teste formato')
     p.locator('#out-etq-texto').fill('Texto teste\n\nEita etiqueta boa')
-    assert not p.locator('#out-etq-print').is_disabled()
+    assert not p.locator('#out-etq-salvar').is_disabled()
     sizes=p.evaluate("outDesenhar(outTextoAtual(),outFormatoSnapshot()).outLayout.tamanhos")
     assert sizes[0]>35,sizes
     p.evaluate("outrasAjustarFonte(-1);outrasAlinhar('center');outrasAlternarNegrito();")
     assert p.evaluate("outDesenhar(outTextoAtual(),outFormatoSnapshot()).outLayout.tamanhos[0]")<sizes[0]
     assert p.evaluate("outFormato.align==='center' && outFormato.negrito")
-    p.evaluate("outrasSalvarModelo();")
+    p.locator('#out-etq-salvar').click()
     saved=p.evaluate("outModelos().find(m=>m.nome==='Teste formato')")
     assert saved['formato']['negrito'] and saved['formato']['align']=='center'
     assert saved['texto']=='Texto teste\n\nEita etiqueta boa'
-    p.evaluate("outrasNova();outrasSelecionar("+json.dumps(saved['id'])+");")
+    assert not p.locator('#out-etq-texto').is_visible()
+    assert p.locator('#out-etq-print').is_visible()
+    p.locator('#out-etq-editar').click()
     assert p.evaluate("outFormato.negrito && outFormato.escala===90")
     p.evaluate("outrasAlternarBlocos();outrasAdicionarBloco();")
     p.locator('#out-etq-blocos textarea').nth(0).fill('ATENÇÃO')
@@ -45,29 +66,36 @@ try:
     assert len(lay['tamanhos'])==2 and lay['tamanhos'][0]>lay['tamanhos'][1],lay
     assert all(16<=l['x']<=464 and 16<=l['y']<=384 for l in lay['linhas']),lay
     data=p.locator('#out-etq-img').get_attribute('src');(OUT/'etiqueta-blocos.png').write_bytes(base64.b64decode(data.split(',',1)[1]))
+    # Hidden draft fields cannot affect a print.
+    p.evaluate("outEl('texto').value='NÃO IMPRIMIR';outEl('nome').value='NÃO USAR';outFormato.blocos[0].texto='NÃO IMPRIMIR';outrasPrevia();")
+    assert p.locator('#out-etq-img').get_attribute('src')==data
     p.evaluate("outrasImprimir()")
     record=p.evaluate("outLer(OUT_HIST).slice(-1)[0]")
     assert record['status']=='enviado' and record['formato']['modo']=='blocos',record
-    p.evaluate("outrasNova();document.querySelector('#out-etq-hist button').click();")
-    assert p.evaluate("outFormato.modo==='blocos' && outFormato.blocos[0].texto==='ATENÇÃO'")
+    assert record['nome']=='Teste formato' and record['formato']['blocos'][0]['texto']=='ATENÇÃO'
+    p.evaluate("outrasSelecionar('modo-preparo');document.querySelector('#out-etq-hist button').click();")
+    assert p.evaluate("!outEmEdicao && outSelecionado.historico && outFormatoSnapshot().blocos[0].texto==='ATENÇÃO'")
     assert p.locator('#out-etq-img').get_attribute('src')==data
-    p.evaluate("outrasNova();outrasSelecionar('modo-preparo');")
+    assert p.locator('#out-etq-editar').is_disabled()
+    p.evaluate("outrasSelecionar('modo-preparo');")
     assert not p.locator('#out-etq-print').is_disabled()
     p.evaluate("LS.s(OUT_MODELOS,[{id:'antigo',nome:'Antigo',texto:'Texto preservado'}]);outAtualizarModelos();outrasSelecionar('antigo');")
-    assert p.locator('#out-etq-texto').input_value()=='Texto preservado'
+    assert p.evaluate("outTextoAtual()")=='Texto preservado'
     assert p.evaluate("outLer(OUT_MODELOS)[0].formato===undefined")
-    p.evaluate("outrasNova();")
-    assert p.evaluate("outFormato.modo==='simples' && !outEl('simples').hidden && outEl('blocos-area').hidden"),p.evaluate("({tela:uxTelaAtual(),modo:outFormato.modo,ocupado:uxOcupado()})")
-    assert p.locator('#out-etq-texto').is_visible(),p.evaluate("({tela:uxTelaAtual(),simples:outEl('simples').style.display,editor:outEl('editor').style.display})")
+    p.locator('#out-etq-nova').click()
+    assert p.evaluate("outEmEdicao && outFormato.modo==='simples' && !outEl('simples').hidden && outEl('blocos-area').hidden")
     p.locator('#out-etq-texto').fill('Texto curto')
-    assert not p.locator('#out-etq-print').is_disabled()
+    assert not p.locator('#out-etq-salvar').is_disabled()
     p.locator('#out-etq-texto').evaluate("(el,t)=>{el.value=t;el.dispatchEvent(new Event('input',{bubbles:true}));}", 'A\n'*400)
-    assert p.locator('#out-etq-print').is_disabled()
+    assert p.locator('#out-etq-salvar').is_disabled()
     assert 'Texto muito longo' in p.locator('#out-etq-status').inner_text()
     p.locator('#out-etq-texto').fill('Texto recuperado')
-    assert not p.locator('#out-etq-print').is_disabled()
+    assert not p.locator('#out-etq-salvar').is_disabled()
+    p.evaluate("voltarTela()")
+    assert p.evaluate("!outEmEdicao && uxTelaAtual()==='etiquetas-outras' && outTextoAtual()==='Texto preservado'")
+    assert not p.locator('#out-etq-texto').is_visible()
     assert not errors,errors
     browser.close()
-    print('EDITOR OUTRAS ETIQUETAS v26.10.4 OK')
+    print('EDITOR OUTRAS ETIQUETAS v26.10.5 OK')
 finally:
   server.shutdown()
