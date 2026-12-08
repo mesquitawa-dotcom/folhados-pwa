@@ -57,10 +57,17 @@ try:
     assert p.locator('#out-etq-texto').input_value()=='Texto preservado'
     assert p.evaluate("outLer(OUT_MODELOS)[0].formato===undefined")
     p.evaluate("outrasNova();")
-    p.locator('#out-etq-texto').fill('A\n'*400)
+    assert p.evaluate("outFormato.modo==='simples' && !outEl('simples').hidden && outEl('blocos-area').hidden"),p.evaluate("({tela:uxTelaAtual(),modo:outFormato.modo,ocupado:uxOcupado()})")
+    assert p.locator('#out-etq-texto').is_visible(),p.evaluate("({tela:uxTelaAtual(),simples:outEl('simples').style.display,editor:outEl('editor').style.display})")
+    p.locator('#out-etq-texto').fill('Texto curto')
+    assert not p.locator('#out-etq-print').is_disabled()
+    p.locator('#out-etq-texto').evaluate("(el,t)=>{el.value=t;el.dispatchEvent(new Event('input',{bubbles:true}));}", 'A\n'*400)
     assert p.locator('#out-etq-print').is_disabled()
+    assert 'Texto muito longo' in p.locator('#out-etq-status').inner_text()
+    p.locator('#out-etq-texto').fill('Texto recuperado')
+    assert not p.locator('#out-etq-print').is_disabled()
     assert not errors,errors
     browser.close()
-    print('EDITOR OUTRAS ETIQUETAS v26.10.3 OK')
+    print('EDITOR OUTRAS ETIQUETAS v26.10.4 OK')
 finally:
   server.shutdown()

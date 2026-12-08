@@ -2,7 +2,10 @@
 <html lang="pt-BR">
 <head>
   <!-- ════════════════════════════════════════════════════════════
-       FOLHADOS D'OURO — atualização v26.10.3
+       FOLHADOS D'OURO — atualização v26.10.4
+       NOVIDADES v26.10.4:
+       • Editor de etiquetas: rejeição imediata de textos que excedem a altura mínima; controles avançados recolhidos no modo simples.
+       • Teste de navegador verifica retorno ao texto simples e bloqueio de excesso de linhas.
        NOVIDADES v26.10.3:
        • Outras etiquetas: preencher automaticamente, tamanho, alinhamento, negrito e margens.
        • Editor avançado com até quatro blocos, distribuição vertical e formatação salva no modelo e histórico.
@@ -965,7 +968,7 @@
   <div class="cfg-sep"></div>
   <div class="cfg-t" style="font-size:1rem">📱 Este aparelho</div>
   <div class="cfg-s" id="device-info" style="font-size:.68rem;line-height:1.45;word-break:break-all">Identificação Firebase: —</div>
-  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.10.3 · cache fdo-v26-10-3 · Firebase SDK local · App Check</div>
+  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.10.4 · cache fdo-v26-10-4 · Firebase SDK local · App Check</div>
   <div class="cfg-s" id="appcheck-info" style="font-size:.68rem;line-height:1.45">App Check: verificando…</div>
   <div class="cfg-s" id="storage-info" style="font-size:.68rem;line-height:1.45">Armazenamento local: verificando…</div>
   <div class="cfg-sep"></div>
@@ -3201,7 +3204,7 @@ function carregarConfig(){
 }
 function exportarBackup(){
   const chaves=['fdo_lotes','fdo_laminacoes','fdo_partidas','fdo_formas','fdo_lote_seq','fdo_operadores','fdo_farinha_lotes_atuais','fdo_sess','fdo_bat_run','fdo_sync_outbox_v25','fdo_estoque_movimentos','fdo_estoque_contagens','fdo_estoque_configuracoes','fdo_receitas_observacoes','fdo_receitas_definitivas','fdo_receitas_auditoria','fdo_estoque_outbox_v26','fdo_estoque_inicio_ts_v26','fdo_baldes_pendentes_v2661','fdo_ultimo_armario_v267','fdo_etiquetas_caixas_v2610','fdo_etq_outras_modelos','fdo_etq_outras_historico'];
-  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.10.3',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
+  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.10.4',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
   chaves.forEach(k=>{ const raw=localStorage.getItem(k); if(raw!==null){ try{dados.dados[k]=JSON.parse(raw);}catch{dados.dados[k]=raw;} } });
   const blob=new Blob([JSON.stringify(dados,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
@@ -6604,12 +6607,16 @@ function outNormalizar(f){
 function outFonte(ctx,tam,bold){ctx.font=(bold?'bold ':'')+tam+'px Arial, sans-serif';}
 function outLayout(ctx,texto,formato){
   const f=outNormalizar(formato),m=f.margem,larg=ETQ_W-2*m,alt=ETQ_H-2*m;
+  const alturaMinima=t=>String(t).split('\n').reduce((a,l)=>a+(l.trim()?19:8),0);
+  const base=f.modo==='blocos'?f.blocos.filter(b=>b.texto.trim()).reduce((a,b)=>a+alturaMinima(b.texto.trim()),0):alturaMinima(texto);
+  if(base>alt)throw Error('Texto muito longo para uma etiqueta legível. Divida em duas etiquetas.');
   function medir(bloco,tam){
     outFonte(ctx,tam,bloco.negrito);
     // Não fragmentar uma palavra que pode caber com fonte menor.
     const cabe=t=>ctx.measureText(t).width<=larg-2;
     if(tam>15&&bloco.texto.split(/\s+/).some(w=>w&&!cabe(w)))return null;
     const linhas=outQuebrar(bloco.texto,cabe);
+    if(linhas.reduce((a,t)=>a+(t?Math.ceil(tam*1.25):Math.ceil(tam*.48)),0)>alt)return null;
     const linhasMedidas=linhas.map(t=>({texto:t,altura:t?Math.ceil(tam*1.25):Math.ceil(tam*.48)}));
     return {linhas:linhasMedidas,tamanho:tam,negrito:bloco.negrito,align:bloco.align,altura:linhasMedidas.reduce((a,l)=>a+l.altura,0),espaco:bloco.espaco||0};
   }
@@ -6769,14 +6776,14 @@ function outrasSelecionar(id){
   const m=outModelos().find(x=>x.id===id);outAtual=m?m.id:'';outEl('modelos').value=outAtual;
   outEl('nome').value=m?m.nome:'';outEl('texto').value=m?m.texto:'';outCarregarFormato(m);outrasPrevia();
 }
-function outrasNova(){outrasSelecionar('');}
+function outrasNova(){if(uxOcupado()||!OP.pode('etiquetas'))return;outrasSelecionar('');const area=outEl('simples');if(outFormato&&outFormato.modo==='simples'){outVisivel(area,true);outEl('blocos-area').hidden=true;outEl('blocos-area').style.display='none';}const detalhes=outEl('editor').querySelector('details');if(detalhes)detalhes.open=false;}
 function outrasPrevia(){
   if(st.imprimindo)return;
   try{const b=outValidar(outTextoAtual(),Number(outEl('copias').value)),native=outMetodo()==='nativo';const c=outDesenhar(b.texto,native?null:outFormatoSnapshot());
     if(native)outNativePayload(b.texto,b.copias);
     const lay=c.outLayout;outEl('fonte-info').textContent=lay?'Fonte na etiqueta: '+lay.tamanhos.join(' / ')+' px'+(lay.reduzido?' · ajustada para caber':''):'';
-    outEl('img').src=c.toDataURL('image/png');outEl('img').hidden=false;outEl('print').disabled=false;outStatus('');
-  }catch(e){outEl('fonte-info').textContent='';outEl('img').hidden=true;outEl('print').disabled=true;outStatus(e.message,'err');}
+    outEl('img').src=c.toDataURL('image/png');outVisivel(outEl('img'),true);outEl('print').disabled=false;outStatus('');
+  }catch(e){outEl('fonte-info').textContent='';outVisivel(outEl('img'),false);outEl('print').disabled=true;outStatus(e.message,'err');}
 }
 function outrasSalvarModelo(){
   if(uxOcupado()||!OP.pode('etiquetas'))return;
