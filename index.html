@@ -2,7 +2,12 @@
 <html lang="pt-BR">
 <head>
   <!-- ════════════════════════════════════════════════════════════
-       FOLHADOS D'OURO — atualização v26.8.3
+       FOLHADOS D'OURO — atualização v26.10
+       NOVIDADES v26.10:
+       • Etiquetas de caixas 60×50 mm: produto, quantidade, data-base, validade e código individual.
+       • Histórico local incluído no backup; reimpressão mantém identidade e validade.
+       • Impressão Bluetooth reutiliza os três protocolos; envio não comprova saída física.
+       • Sem movimentação de estoque, vínculo automático com produção ou alteração de receitas.
        NOVIDADES v26.8.3:
        • Tela Massa reaproveitada ganha o campo "Obs:" abaixo da quantidade, registrado somente no balde (ex.: "2500 de pontas e 500 de massa fermentada").
        • A Obs não entra na receita nem nos pesos; aparece no Histórico do balde e em uma linha própria na etiqueta das massas.
@@ -945,7 +950,7 @@
   <div class="cfg-sep"></div>
   <div class="cfg-t" style="font-size:1rem">📱 Este aparelho</div>
   <div class="cfg-s" id="device-info" style="font-size:.68rem;line-height:1.45;word-break:break-all">Identificação Firebase: —</div>
-  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.8.3 · cache fdo-v26-8-3 · Firebase SDK local · App Check</div>
+  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.10 · cache fdo-v26-10 · Firebase SDK local · App Check</div>
   <div class="cfg-s" id="appcheck-info" style="font-size:.68rem;line-height:1.45">App Check: verificando…</div>
   <div class="cfg-s" id="storage-info" style="font-size:.68rem;line-height:1.45">Armazenamento local: verificando…</div>
   <div class="cfg-sep"></div>
@@ -1044,6 +1049,10 @@
     <div class="modulo ativo" data-perm="forneamento" onclick="entrarForneamento()">
       <div class="modulo-icon">🔥</div>
       <div class="modulo-info"><div class="modulo-nome">Forneamento</div><div class="modulo-desc">Entrada e conclusão do assamento das formas</div></div>
+      <div class="modulo-badge badge-ativo">Ativo</div>
+    </div>
+    <div class="modulo ativo" data-perm="etiquetas" onclick="entrarEtiquetasCaixas()">
+      <div class="modulo-icon">🏷</div><div class="modulo-info"><div class="modulo-nome">Etiquetas</div><div class="modulo-desc">Caixas de produtos · histórico e reimpressão</div></div>
       <div class="modulo-badge badge-ativo">Ativo</div>
     </div>
     <div class="modulo inativo">
@@ -1755,6 +1764,54 @@
 </div>
 
 
+<!-- v26.10 — etiquetas de caixas, independente do estoque -->
+<div id="s-etiquetas-caixas" class="scr off">
+  <div class="hdr"><div><div class="hdr-brand">Folhados d'Ouro</div><div class="hdr-title">Etiquetas de caixas</div></div><button class="link-btn" onclick="voltarTela()">← Voltar</button></div>
+  <div class="pos-scroll">
+    <button class="link-btn" style="width:100%" onclick="abrirHistoricoCaixas()">📋 Histórico e reimpressão</button>
+    <div class="pos-card">
+      <div class="pos-title">Selecione o produto</div>
+      <div id="cx-etq-produtos" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem"></div>
+      <label for="cx-etq-qtd">Unidades em cada caixa</label>
+      <input id="cx-etq-qtd" class="inp" type="number" min="1" max="999" step="1" inputmode="numeric" oninput="atualizarPreviaCaixa()">
+      <label for="cx-etq-data">Data-base (produção)</label>
+      <input id="cx-etq-data" class="inp" type="date" onchange="atualizarPreviaCaixa()">
+      <div id="cx-etq-validade" class="pos-title" aria-live="polite"></div>
+      <label for="cx-etq-lote">Lote de origem (opcional)</label>
+      <input id="cx-etq-lote" class="inp" type="text" maxlength="24" oninput="atualizarPreviaCaixa()" placeholder="Quando conhecido">
+      <label for="cx-etq-num">Número de caixas iguais (1 a 8)</label>
+      <input id="cx-etq-num" class="inp" type="number" value="1" min="1" max="8" step="1" inputmode="numeric" oninput="atualizarPreviaCaixa()">
+      <div id="cx-etq-total" class="ux-muted"></div>
+    </div>
+    <div class="etq-preview-box"><img id="cx-etq-img" class="etq-preview" alt="Prévia da etiqueta 60 por 50 mm"></div>
+    <div class="ux-muted">Cada caixa recebe um código próprio. A validade impressa refere-se ao congelamento. Confira a data antes de emitir.</div>
+    <button class="btn-main" style="width:100%;margin-top:.5rem" id="cx-etq-emitir" onclick="emitirCaixas()">🖨 Emitir e imprimir</button>
+    <div class="etq-status" id="cx-etq-status" role="status" aria-live="polite"></div>
+    <details class="ux-details"><summary>Configurações de impressão</summary>
+      <label for="cx-etq-modo">Linguagem da impressora</label>
+      <select class="inp" id="cx-etq-modo" onchange="setPrintMode(this.value)"><option value="escpos">ESC/POS</option><option value="tspl">TSPL</option><option value="cpcl">CPCL</option></select>
+      <div class="ux-muted">Mesma configuração dos baldes e massas.</div>
+    </details>
+    <div class="etq-diag" id="cx-etq-diag" style="display:none"></div>
+  </div>
+</div>
+<div id="s-etiquetas-caixas-hist" class="scr off">
+  <div class="hdr"><div><div class="hdr-brand">Folhados d'Ouro</div><div class="hdr-title">Histórico de etiquetas</div></div><button class="link-btn" onclick="voltarTela()">← Voltar</button></div>
+  <div class="pos-scroll">
+    <div class="ux-muted">Histórico deste aparelho, incluído no backup. Emitir ou reimprimir não movimenta estoque.</div>
+    <button class="btn-main" style="width:100%" onclick="entrarEtiquetasCaixas()">＋ Nova etiqueta</button>
+    <label for="cx-etq-busca">Buscar produto, código, lote ou validade</label>
+    <input id="cx-etq-busca" class="inp" type="search" oninput="renderHistoricoCaixas(true)">
+    <div class="etq-status" id="cx-etq-hist-status" role="status" aria-live="polite"></div>
+    <details class="ux-details"><summary>Configurações de impressão</summary>
+      <label for="cx-etq-hist-modo">Linguagem da impressora</label>
+      <select class="inp" id="cx-etq-hist-modo" onchange="setPrintMode(this.value)"><option value="escpos">ESC/POS</option><option value="tspl">TSPL</option><option value="cpcl">CPCL</option></select>
+    </details>
+    <div id="cx-etq-hist-list"></div>
+    <button id="cx-etq-mais" class="link-btn" style="width:100%" onclick="maisHistoricoCaixas()">Mostrar mais</button>
+  </div>
+</div>
+
 <!-- ═══ v26.6 — CORTE/FATIAS ao final da laminação ═══ -->
 <div id="s-corte-fatias" class="scr off">
   <div class="hdr"><div><div class="hdr-brand">Folhados d'Ouro · Laminação final</div><div class="hdr-title">Corte / Fatias</div></div></div>
@@ -2398,7 +2455,7 @@ function garantirPermissoesV260(){
     if(n==='wagner'){set('estoque',true);set('estoque_entrada',true);set('estoque_contagem',true);set('receita_obs',true);set('receita_editar',true);}
     else if(n==='maycon'){set('estoque',true);set('estoque_entrada',false);set('estoque_contagem',true);set('receita_obs',false);set('receita_editar',false);}
     else{set('estoque',false);set('estoque_entrada',false);set('estoque_contagem',false);set('receita_obs',false);set('receita_editar',false);}
-    set('modelagem',!!o.perms.laminacao);set('forneamento',!!o.perms.fermentacao);
+    set('modelagem',!!o.perms.laminacao);set('forneamento',!!o.perms.fermentacao);set('etiquetas',!!o.perms.forneamento);
   });
   if(mudou)OP.setLista(arr);
 }
@@ -2712,6 +2769,7 @@ const OP_PERMS_MOD=[
   {k:'batimento',     icon:'🥣', label:'Bater a Massa'},
   {k:'fermentacao',   icon:'🌡️', label:'Fermentação'},
   {k:'forneamento',    icon:'🔥', label:'Forneamento'},
+  {k:'etiquetas',      icon:'🏷', label:'Etiquetas de caixas'},
   {k:'laminacao',     icon:'📐', label:'Laminação'},
   {k:'modelagem',     icon:'🥐', label:'Frio e Modelagem'},
   {k:'historico',     icon:'📋', label:'Histórico'},
@@ -3058,8 +3116,8 @@ function carregarConfig(){
   if(typeof DEVICE!=='undefined') DEVICE.renderConfig();
 }
 function exportarBackup(){
-  const chaves=['fdo_lotes','fdo_laminacoes','fdo_partidas','fdo_formas','fdo_lote_seq','fdo_operadores','fdo_farinha_lotes_atuais','fdo_sess','fdo_bat_run','fdo_sync_outbox_v25','fdo_estoque_movimentos','fdo_estoque_contagens','fdo_estoque_configuracoes','fdo_receitas_observacoes','fdo_receitas_definitivas','fdo_receitas_auditoria','fdo_estoque_outbox_v26','fdo_estoque_inicio_ts_v26','fdo_baldes_pendentes_v2661','fdo_ultimo_armario_v267'];
-  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.8.3',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
+  const chaves=['fdo_lotes','fdo_laminacoes','fdo_partidas','fdo_formas','fdo_lote_seq','fdo_operadores','fdo_farinha_lotes_atuais','fdo_sess','fdo_bat_run','fdo_sync_outbox_v25','fdo_estoque_movimentos','fdo_estoque_contagens','fdo_estoque_configuracoes','fdo_receitas_observacoes','fdo_receitas_definitivas','fdo_receitas_auditoria','fdo_estoque_outbox_v26','fdo_estoque_inicio_ts_v26','fdo_baldes_pendentes_v2661','fdo_ultimo_armario_v267','fdo_etiquetas_caixas_v2610'];
+  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.10',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
   chaves.forEach(k=>{ const raw=localStorage.getItem(k); if(raw!==null){ try{dados.dados[k]=JSON.parse(raw);}catch{dados.dados[k]=raw;} } });
   const blob=new Blob([JSON.stringify(dados,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
@@ -4304,9 +4362,9 @@ const BT_SERV_OPC=[0x18F0,0xFFE0,0xFF00,0xFEE7,0xAE30,'49535343-fe7d-4ae5-8fa9-9
 const BT_CHAR_PRIOR=['49535343-8841-43f4-a8d4-ecbe34729bb3','0000ff02-0000-1000-8000-00805f9b34fb','0000ffe1-0000-1000-8000-00805f9b34fb'].map(s=>s.toLowerCase());
 
 // Conecta por Bluetooth, escolhe a melhor característica e envia os bytes, com diagnóstico na tela
-async function btConectarEnviar(dados, setS){
+async function btConectarEnviar(dados, setS, estrito=false){
   if(!navigator.bluetooth){ setS('Este navegador não suporta Bluetooth. Use o Chrome no Android, ou salve a imagem e imprima pelo app da impressora.','err'); return; }
-  const linhas=[]; const diag=document.getElementById('etq-diag');
+  const linhas=[]; const diag=document.getElementById(estrito?'cx-etq-diag':'etq-diag');
   const log=(t)=>{ linhas.push(t); if(diag){ diag.style.display='block'; diag.textContent=linhas.join('\n'); } };
   try{
     setS('Procurando a impressora… escolha a MDK-022 na lista.');
@@ -4336,11 +4394,12 @@ async function btConectarEnviar(dados, setS){
         if(semResp && ch.writeValueWithoutResponse) await ch.writeValueWithoutResponse(parte);
         else if(ch.writeValueWithResponse) await ch.writeValueWithResponse(parte);
         else await ch.writeValue(parte);
-      }catch(e){ try{ await ch.writeValue(parte); }catch(e2){} }
+      }catch(e){ if(estrito){try{dev.gatt.disconnect();}catch(_){}throw e;} try{ await ch.writeValue(parte); }catch(e2){} }
       await new Promise(r=>setTimeout(r,20));
     }
-    setS('Enviado! ✓ Se nada sair, troque a linguagem acima e use o Teste rápido.','ok');
+    setS(estrito?'Dados enviados. Confira fisicamente as etiquetas.':'Enviado! ✓ Se nada sair, troque a linguagem acima e use o Teste rápido.','ok');
     setTimeout(()=>{ try{dev.gatt.disconnect();}catch(e){} },1500);
+    return true;
   }catch(err){
     if(err && err.name==='NotFoundError') setS('Nenhuma impressora selecionada.');
     else setS('Falha: '+(err.message||err.name||'erro')+'. Tente de novo, troque a linguagem ou salve a imagem.','err');
@@ -6019,6 +6078,7 @@ function voltarTela(){
   if(atual==='pin'){cancelarPin();return;}
   if(atual==='batimento'){batSair('batimento-lotes');return;}
   if(atual==='etiqueta'){fecharEtiqueta();return;}
+  if(atual==='etiquetas-caixas-hist'){entrarEtiquetasCaixas();return;}
   if(atual==='calc'){calcVoltar();return;}
   if(atual==='receita-edit'){voltarEditorReceita();return;}
   if(atual==='receita-auditoria'){voltarAuditoriaReceita();return;}
@@ -6027,7 +6087,7 @@ function voltarTela(){
   if(atual==='farinha-lotes'){UX_NAV.voltando=true;if(st.receita==='teste'&&st.testeReceita)ir('teste-edit');else if(st.aprovPerfil&&st.aprovBaseReceita)aprovAbrir(true);else ir('receitas');return;}
   if(atual==='pre-temp'){UX_NAV.voltando=true;abrirLotesFarinha();return;}
   if(atual==='temp'){UX_NAV.voltando=true;ir('pre-temp');return;}
-  const fixos={done:st.subModulo==='liquidos'?'liquidos-lotes':'porc-menu','lam-menu':'start',laminacao:'lam-menu','lam-cortes':'lam-menu','lam-concluida':'lam-menu','corte-fatias':'lam-cortes','corte-resultado':'corte-fatias',modelagem:'start'};
+  const fixos={done:st.subModulo==='liquidos'?'liquidos-lotes':'porc-menu','lam-menu':'start',laminacao:'lam-menu','lam-cortes':'lam-menu','lam-concluida':'lam-menu','corte-fatias':'lam-cortes','corte-resultado':'corte-fatias',modelagem:'start','etiquetas-caixas':'start','etiquetas-caixas-hist':'etiquetas-caixas'};
   let alvo=fixos[atual]||UX_NAV.pilha.pop()||'start';
   if(alvo==='active'&&(!st.sessionStart||st.secosFinalizado))alvo='porc-menu';
   if(alvo==='config'){entrarConfig();return;}
@@ -6209,6 +6269,153 @@ function etqPayloadSelecionado(){
     const out=new Uint8Array(partes.reduce((t,p)=>t+p.length,0));let offset=0;partes.forEach(p=>{out.set(p,offset);offset+=p.length;});return out;
   }finally{etqCanvas=previa;}
 }
+
+// BEGIN ETIQUETAS CAIXAS V2610
+const CX_ETQ_CHAVE='fdo_etiquetas_caixas_v2610';
+const CX_ETQ_PRODUTOS=Object.freeze({M:34,G:30,PF:40,ROLL:60,MINI:100,PAIN:24,TOURAGE:30});
+let cxEtqProduto='M',cxEtqLimite=40;
+function cxEl(id){return document.getElementById('cx-etq-'+id);}
+function cxHoje(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+function cxValidade(data){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(data))throw Error('Informe uma data válida.');
+  const d=new Date(data+'T12:00:00Z');
+  if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==data)throw Error('Informe uma data válida.');
+  d.setUTCDate(d.getUTCDate()+90);return d.toISOString().slice(0,10);
+}
+function cxDataBR(d){return String(d||'').split('-').reverse().join('-');}
+function cxValidar(prod,qtd,data,num,lote,hoje){
+  if(!Object.prototype.hasOwnProperty.call(CX_ETQ_PRODUTOS,prod))throw Error('Selecione um produto.');
+  if(!Number.isInteger(qtd)||qtd<1||qtd>999)throw Error('Informe a quantidade de unidades (1 a 999).');
+  if(!Number.isInteger(num)||num<1||num>8)throw Error('Informe de 1 a 8 caixas.');
+  const validade=cxValidade(data);
+  if(data>hoje)throw Error('A data de produção não pode ser futura.');
+  if(validade<hoje)throw Error('A validade calculada já venceu. Confira a data de produção.');
+  return {produto:prod,quantidade:qtd,dataProducao:data,validade,num,lote:String(lote||'').trim().slice(0,24)};
+}
+function cxLer(){
+  const raw=localStorage.getItem(CX_ETQ_CHAVE);
+  if(raw===null)return [];
+  const arr=JSON.parse(raw);
+  if(!Array.isArray(arr))throw Error('Histórico local inválido. Avise a gerência.');
+  return arr;
+}
+function cxSalvar(arr){LS.s(CX_ETQ_CHAVE,arr);}
+function cxRegistro(base,id,agora,op){
+  return {id,codigo:id.replace(/-/g,'').slice(0,16).toUpperCase(),produto:base.produto,quantidade:base.quantidade,dataProducao:base.dataProducao,validade:base.validade,lote:base.lote,operador:op.nome,operadorId:op.id,criadoTs:agora,modelo:'caixa-v1',tentativas:[]};
+}
+function cxNovoId(arr){
+  let id,codigo;
+  do{id=crypto.randomUUID();codigo=id.replace(/-/g,'').slice(0,16).toUpperCase();}while(arr.some(r=>r.id===id||r.codigo===codigo));
+  return id;
+}
+function cxStatus(id,msg,cls){const el=cxEl(id);el.textContent=msg;el.className='etq-status'+(cls?' '+cls:'');}
+function cxLerFormulario(){return cxValidar(cxEtqProduto,Number(cxEl('qtd').value),cxEl('data').value,Number(cxEl('num').value),cxEl('lote').value,cxHoje());}
+function cxDesenhar(r){
+  const c=document.createElement('canvas');c.width=ETQ_W;c.height=ETQ_H;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,ETQ_W,ETQ_H);x.fillStyle='#000';x.textAlign='left';
+  function linha(t,tam,y,bold){const max=448;do{x.font=(bold?'bold ':'')+tam+'px Arial, sans-serif';if(x.measureText(t).width<=max)break;tam--;}while(tam>14);x.fillText(t,16,y,max);}
+  linha(r.produto,104,102,true);
+  linha('VALIDADE: '+cxDataBR(r.validade),36,156,true);
+  linha('QUANTIDADE: '+r.quantidade,36,202,true);
+  linha('Manter resfriado a 4°C por até 7 dias',23,242,false);
+  linha('Manter congelado a -18°C por até 90 dias',23,270,false);
+  linha('Produto artesanal CNPJ 25254212000126',22,298,false);
+  linha('Caixa: '+(r.codigo||'prévia'),24,332,true);
+  if(r.lote)linha('Lote: '+r.lote,22,362,false);
+  return c;
+}
+function cxRenderProdutos(){
+  const el=cxEl('produtos');el.replaceChildren();
+  Object.entries(CX_ETQ_PRODUTOS).forEach(([prod,q])=>{const b=document.createElement('button');b.className='etq-modo'+(prod===cxEtqProduto?' sel':'');b.textContent=prod+' · '+q;b.setAttribute('aria-pressed',String(prod===cxEtqProduto));b.onclick=()=>{if(uxOcupado())return;cxEtqProduto=prod;cxEl('qtd').value=q;cxRenderProdutos();atualizarPreviaCaixa();};el.append(b);});
+}
+function entrarEtiquetasCaixas(){
+  if(uxOcupado())return;
+  exigeP('etiquetas',()=>{cxEtqProduto='M';cxEl('qtd').value=CX_ETQ_PRODUTOS.M;cxEl('data').value=cxHoje();cxEl('num').value=1;cxEl('lote').value='';cxEl('modo').value=getPrintMode();cxStatus('status','');cxRenderProdutos();atualizarPreviaCaixa();ir('etiquetas-caixas');});
+}
+function atualizarPreviaCaixa(){
+  if(st.imprimindo)return;
+  try{const b=cxLerFormulario();cxEl('validade').textContent='Validade congelada: '+cxDataBR(b.validade);cxEl('total').textContent=b.num+' caixa(s) · '+(b.num*b.quantidade)+' unidades';cxEl('img').src=cxDesenhar(b).toDataURL('image/png');cxEl('img').hidden=false;cxEl('emitir').disabled=false;cxStatus('status','');}
+  catch(e){cxEl('validade').textContent='Confira os dados';cxEl('total').textContent='';cxEl('img').hidden=true;cxEl('emitir').disabled=true;cxStatus('status',e.message,'err');}
+}
+function cxPayload(registros){
+  const anterior=etqCanvas;
+  try{const partes=registros.map(r=>{etqCanvas=cxDesenhar(r);return encodeEtiqueta(getPrintMode(),1);});const out=new Uint8Array(partes.reduce((s,p)=>s+p.length,0));let off=0;partes.forEach(p=>{out.set(p,off);off+=p.length;});return out;}finally{etqCanvas=anterior;}
+}
+function cxOperador(){const o=OP.atual();return {id:o?o.id:null,nome:getOp()};}
+function cxIniciarTentativa(arr,ids,tipo,id,agora,op){
+  return arr.map(r=>ids.includes(r.id)?{...r,tentativas:[...r.tentativas,{id,tipo,ts:agora,operador:op.nome,operadorId:op.id,status:'iniciado'}]}:r);
+}
+function cxFinalizarTentativa(arr,id,status){
+  return arr.map(r=>({...r,tentativas:r.tentativas.map(t=>t.id===id?{...t,status,finalTs:Date.now()}:t)}));
+}
+async function cxEnviar(registros,tipo,novo){
+  if(uxOcupado()||!OP.pode('etiquetas'))return;
+  const hist=tipo==='reimpressao',campo=hist?'hist-status':'status';
+  st.imprimindo=true;cxEl('emitir').disabled=true;
+  let persistido=false,id=null,resultado=false,gravacaoFinal=false;
+  try{
+    const dados=cxPayload(registros);
+    let arr=cxLer();
+    if(novo){if(registros.some(r=>arr.some(a=>a.id===r.id||a.codigo===r.codigo)))throw Error('Código repetido. Tente novamente.');arr=[...arr,...registros];}
+    if(registros.some(r=>!arr.some(a=>a.id===r.id)))throw Error('Caixa não encontrada no histórico.');
+    id=crypto.randomUUID();cxSalvar(cxIniciarTentativa(arr,registros.map(r=>r.id),tipo,id,Date.now(),cxOperador()));persistido=true;
+    resultado=(await btConectarEnviar(dados,(t,c)=>cxStatus(campo,t,c),true))===true;
+    cxSalvar(cxFinalizarTentativa(cxLer(),id,resultado?'enviado':'nao_confirmado'));gravacaoFinal=true;
+  }catch(e){cxStatus(campo,e.message||'Falha ao imprimir.','err');if(persistido&&!resultado){try{cxSalvar(cxFinalizarTentativa(cxLer(),id,'nao_confirmado'));}catch(_){}}}
+  finally{
+    st.imprimindo=false;
+    if(persistido){
+      if(!hist)abrirHistoricoCaixas();
+      else renderHistoricoCaixas(false);
+      cxStatus('hist-status',resultado&&gravacaoFinal?'Dados enviados. Confira as etiquetas físicas.':resultado?'Dados enviados, mas a gravação final falhou. Avise a gerência e confira a saída.':'Impressão não confirmada. Confira a impressora e reimprima a mesma caixa pelo histórico.',resultado&&gravacaoFinal?'ok':'err');
+    }else{cxEl('emitir').disabled=false;}
+  }
+}
+async function emitirCaixas(){
+  if(uxOcupado()||!OP.pode('etiquetas'))return;
+  try{const b=cxLerFormulario();if(!confirm('Emitir '+b.num+' caixa(s) de '+b.produto+' com '+b.quantidade+' un. cada?\nValidade: '+cxDataBR(b.validade)))return;
+    const arr=cxLer(),novos=[],op=cxOperador(),agora=Date.now();
+    for(let i=0;i<b.num;i++)novos.push(cxRegistro(b,cxNovoId([...arr,...novos]),agora,op));
+    await cxEnviar(novos,'emissao',true);
+  }catch(e){cxStatus('status',e.message||'Não foi possível emitir.','err');}
+}
+function abrirHistoricoCaixas(){
+  if(uxOcupado())return;
+  exigeP('etiquetas',()=>{cxEl('busca').value='';cxEl('hist-modo').value=getPrintMode();cxStatus('hist-status','');renderHistoricoCaixas(true);ir('etiquetas-caixas-hist');});
+}
+function maisHistoricoCaixas(){cxEtqLimite+=40;renderHistoricoCaixas(false);}
+function renderHistoricoCaixas(reset){
+  if(reset)cxEtqLimite=40;const el=cxEl('hist-list');el.replaceChildren();
+  try{
+    const termo=cxEl('busca').value.trim().toUpperCase();
+    const arr=cxLer().filter(r=>[r.produto,r.codigo,r.lote,cxDataBR(r.validade)].some(v=>String(v||'').toUpperCase().includes(termo))).sort((a,b)=>b.criadoTs-a.criadoTs);
+    cxEl('mais').hidden=arr.length<=cxEtqLimite;
+    if(!arr.length){el.textContent='Nenhuma etiqueta encontrada.';return;}
+    arr.slice(0,cxEtqLimite).forEach(r=>{
+      const card=document.createElement('div');card.className='pos-card';
+      function add(t,cls){const e=document.createElement('div');e.className=cls;e.textContent=t;card.append(e);}
+      add(r.produto+' · '+r.quantidade+' un.','pos-title');
+      add('Caixa: '+r.codigo+' · Validade: '+cxDataBR(r.validade),'pos-meta');
+      add('Produção: '+cxDataBR(r.dataProducao)+' · '+r.operador+(r.lote?' · Lote: '+r.lote:''),'pos-meta');
+      const ts=r.tentativas||[],ult=ts[ts.length-1],status=ult&&ult.status==='enviado'?'Dados enviados (confira a saída)':'Impressão não confirmada';
+      add(status+' · '+ts.length+' tentativa(s)','pos-meta');
+      const detalhes=document.createElement('details');detalhes.className='ux-details';const sum=document.createElement('summary');sum.textContent='Tentativas';detalhes.append(sum);
+      ts.forEach(t=>{const e=document.createElement('div');e.textContent=(t.tipo==='emissao'?'Emissão':'Reimpressão')+' · '+new Date(t.ts).toLocaleString('pt-BR')+' · '+t.operador+' · '+(t.status==='enviado'?'Dados enviados':'Não confirmada');detalhes.append(e);});card.append(detalhes);
+      const b=document.createElement('button');b.className='link-btn';b.textContent='🖨 Reimprimir';b.onclick=()=>reimprimirCaixa(r.id);card.append(b);
+      const salvar=document.createElement('button');salvar.className='link-btn';salvar.textContent='Salvar imagem';salvar.onclick=()=>salvarImagemCaixa(r.id);card.append(salvar);el.append(card);
+    });
+  }catch(e){cxEl('mais').hidden=true;cxStatus('hist-status','Histórico indisponível: '+e.message,'err');}
+}
+async function reimprimirCaixa(id){
+  if(uxOcupado()||!OP.pode('etiquetas'))return;
+  try{const r=cxLer().find(x=>x.id===id);if(!r)throw Error('Caixa não encontrada.');if(confirm('Reimprimir a mesma caixa '+r.codigo+'? A validade e o código não mudam.'))await cxEnviar([r],'reimpressao',false);}
+  catch(e){cxStatus('hist-status',e.message,'err');}
+}
+function salvarImagemCaixa(id){
+  if(uxOcupado()||!OP.pode('etiquetas'))return;
+  try{const r=cxLer().find(x=>x.id===id);if(!r)return;const a=document.createElement('a');a.download='caixa_'+r.codigo+'.png';a.href=cxDesenhar(r).toDataURL('image/png');a.click();}catch(e){cxStatus('hist-status',e.message,'err');}
+}
+// END ETIQUETAS CAIXAS V2610
 
 document.addEventListener('click',function(e){if(uxOcupado()&&e.target.closest('button,a,[onclick]')){e.preventDefault();e.stopImmediatePropagation();uxAvisarOcupado();}},true);
 uxInstalarHistorico();
