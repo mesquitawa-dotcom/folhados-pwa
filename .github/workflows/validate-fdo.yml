@@ -43,6 +43,8 @@ jobs:
         run: node tools/test_fluxo_v26_7.js
       - name: Testar reaproveitamento e navegação v26.8
         run: node tools/test_v26_8.js
+      - name: Testar emissão e reimpressão de caixas
+        run: node tools/test_etiquetas_caixas_v2610.js
       - name: Smoke de boot offline em navegador v26.6
         run: python3 tools/smoke_v26_6.py
 
@@ -88,6 +90,10 @@ jobs:
         env:
           FDO_TEST_ARTIFACT_DIR: /tmp/fdo-usabilidade-tests/obs-v26-8-3
         run: python tools/test_obs_v26_8_3.py
+      - name: Testar editor e gerenciamento de etiquetas avulsas
+        env:
+          FDO_TEST_ARTIFACT_DIR: /tmp/fdo-usabilidade-tests/outras-etiquetas
+        run: python tools/test_outras_etiquetas_v26103.py
       - name: Guardar evidências e telas de teste
         if: always()
         uses: actions/upload-artifact@v4
