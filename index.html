@@ -2,7 +2,11 @@
 <html lang="pt-BR">
 <head>
   <!-- ════════════════════════════════════════════════════════════
-       FOLHADOS D'OURO — atualização v26.10
+       FOLHADOS D'OURO — atualização v26.10.1
+       NOVIDADES v26.10.1:
+       • Etiquetas de caixas em série: conexão única, menos comandos repetidos e ritmo Bluetooth rápido opcional.
+       • Modo normal preservado como alternativa; sem repetição automática em falha.
+       • Impressão dos baldes, massas e fatias permanece com o ritmo original.
        NOVIDADES v26.10:
        • Etiquetas de caixas 60×50 mm: produto, quantidade, data-base, validade e código individual.
        • Histórico local incluído no backup; reimpressão mantém identidade e validade.
@@ -953,7 +957,7 @@
   <div class="cfg-sep"></div>
   <div class="cfg-t" style="font-size:1rem">📱 Este aparelho</div>
   <div class="cfg-s" id="device-info" style="font-size:.68rem;line-height:1.45;word-break:break-all">Identificação Firebase: —</div>
-  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.10 · cache fdo-v26-10 · Firebase SDK local · App Check</div>
+  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.10.1 · cache fdo-v26-10-1 · Firebase SDK local · App Check</div>
   <div class="cfg-s" id="appcheck-info" style="font-size:.68rem;line-height:1.45">App Check: verificando…</div>
   <div class="cfg-s" id="storage-info" style="font-size:.68rem;line-height:1.45">Armazenamento local: verificando…</div>
   <div class="cfg-sep"></div>
@@ -1797,7 +1801,10 @@
     <details class="ux-details"><summary>Configurações de impressão</summary>
       <label for="cx-etq-modo">Linguagem da impressora</label>
       <select class="inp" id="cx-etq-modo" onchange="setPrintMode(this.value)"><option value="escpos">ESC/POS</option><option value="tspl">TSPL</option><option value="cpcl">CPCL</option></select>
-      <div class="ux-muted">Mesma configuração dos baldes e massas.</div>
+      <label for="cx-etq-ritmo">Velocidade das caixas em série</label>
+      <select class="inp" id="cx-etq-ritmo" onchange="cxDefinirRitmo(this.value)"><option value="rapido">Rápida (teste)</option><option value="normal">Normal (compatibilidade)</option></select>
+      <div class="ux-muted">Somente etiquetas de caixas. Se faltar ou cortar alguma etiqueta, escolha Normal e reimprima apenas as caixas afetadas pelo histórico.</div>
+      <div class="ux-muted">Linguagem da impressora: mesma configuração dos baldes e massas.</div>
     </details>
     <div class="etq-diag" id="cx-etq-diag" style="display:none"></div>
   </div>
@@ -3122,7 +3129,7 @@ function carregarConfig(){
 }
 function exportarBackup(){
   const chaves=['fdo_lotes','fdo_laminacoes','fdo_partidas','fdo_formas','fdo_lote_seq','fdo_operadores','fdo_farinha_lotes_atuais','fdo_sess','fdo_bat_run','fdo_sync_outbox_v25','fdo_estoque_movimentos','fdo_estoque_contagens','fdo_estoque_configuracoes','fdo_receitas_observacoes','fdo_receitas_definitivas','fdo_receitas_auditoria','fdo_estoque_outbox_v26','fdo_estoque_inicio_ts_v26','fdo_baldes_pendentes_v2661','fdo_ultimo_armario_v267','fdo_etiquetas_caixas_v2610'];
-  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.10',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
+  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.10.1',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
   chaves.forEach(k=>{ const raw=localStorage.getItem(k); if(raw!==null){ try{dados.dados[k]=JSON.parse(raw);}catch{dados.dados[k]=raw;} } });
   const blob=new Blob([JSON.stringify(dados,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
@@ -4366,7 +4373,7 @@ const BT_SERV_OPC=[0x18F0,0xFFE0,0xFF00,0xFEE7,0xAE30,'49535343-fe7d-4ae5-8fa9-9
 const BT_CHAR_PRIOR=['49535343-8841-43f4-a8d4-ecbe34729bb3','0000ff02-0000-1000-8000-00805f9b34fb','0000ffe1-0000-1000-8000-00805f9b34fb'].map(s=>s.toLowerCase());
 
 // Conecta por Bluetooth, escolhe a melhor característica e envia os bytes, com diagnóstico na tela
-async function btConectarEnviar(dados, setS, estrito=false){
+async function btConectarEnviar(dados, setS, estrito=false, ritmo=20){
   if(!navigator.bluetooth){ setS('Este navegador não suporta Bluetooth. Use o Chrome no Android, ou salve a imagem e imprima pelo app da impressora.','err'); return; }
   const linhas=[]; const diag=document.getElementById(estrito?'cx-etq-diag':'etq-diag');
   const log=(t)=>{ linhas.push(t); if(diag){ diag.style.display='block'; diag.textContent=linhas.join('\n'); } };
@@ -4392,6 +4399,8 @@ async function btConectarEnviar(dados, setS, estrito=false){
     setS('Enviando… ('+getPrintMode().toUpperCase()+')');
     const semResp=ch.properties.writeWithoutResponse;
     const TAM=semResp?200:180;
+    const pausa=estrito&&ritmo===10?10:20;
+    let ultimoProgresso=-1;
     for(let i=0;i<dados.length;i+=TAM){
       const parte=dados.slice(i,i+TAM);
       try{
@@ -4399,7 +4408,8 @@ async function btConectarEnviar(dados, setS, estrito=false){
         else if(ch.writeValueWithResponse) await ch.writeValueWithResponse(parte);
         else await ch.writeValue(parte);
       }catch(e){ if(estrito){try{dev.gatt.disconnect();}catch(_){}throw e;} try{ await ch.writeValue(parte); }catch(e2){} }
-      await new Promise(r=>setTimeout(r,20));
+      if(estrito){const progresso=Math.floor(Math.min(i+parte.length,dados.length)*10/dados.length);if(progresso!==ultimoProgresso){ultimoProgresso=progresso;setS('Enviando etiquetas… '+(progresso*10)+'%');}}
+      await new Promise(r=>setTimeout(r,pausa));
     }
     setS(estrito?'Dados enviados. Confira fisicamente as etiquetas.':'Enviado! ✓ Se nada sair, troque a linguagem acima e use o Teste rápido.','ok');
     setTimeout(()=>{ try{dev.gatt.disconnect();}catch(e){} },1500);
@@ -6334,16 +6344,25 @@ function cxRenderProdutos(){
 }
 function entrarEtiquetasCaixas(){
   if(uxOcupado())return;
-  exigeP('etiquetas',()=>{cxEtqProduto='M';cxEl('qtd').value=CX_ETQ_PRODUTOS.M;cxEl('data').value=cxHoje();cxEl('num').value=1;cxEl('lote').value='';cxEl('modo').value=getPrintMode();cxStatus('status','');cxRenderProdutos();atualizarPreviaCaixa();ir('etiquetas-caixas');});
+  exigeP('etiquetas',()=>{cxEtqProduto='M';cxEl('qtd').value=CX_ETQ_PRODUTOS.M;cxEl('data').value=cxHoje();cxEl('num').value=1;cxEl('lote').value='';cxEl('modo').value=getPrintMode();cxEl('ritmo').value=LS.g('fdo_etq_caixas_ritmo','rapido')==='normal'?'normal':'rapido';cxStatus('status','');cxRenderProdutos();atualizarPreviaCaixa();ir('etiquetas-caixas');});
 }
 function atualizarPreviaCaixa(){
   if(st.imprimindo)return;
   try{const b=cxLerFormulario();cxEl('validade').textContent='Validade congelada: '+cxDataBR(b.validade);cxEl('total').textContent=b.num+' caixa(s) · '+(b.num*b.quantidade)+' unidades';cxEl('img').src=cxDesenhar(b).toDataURL('image/png');cxEl('img').hidden=false;cxEl('emitir').disabled=false;cxStatus('status','');}
   catch(e){cxEl('validade').textContent='Confira os dados';cxEl('total').textContent='';cxEl('img').hidden=true;cxEl('emitir').disabled=true;cxStatus('status',e.message,'err');}
 }
+function cxRitmo(qtd){return qtd>1&&LS.g('fdo_etq_caixas_ritmo','rapido')!=='normal'?10:20;}
+function cxDefinirRitmo(v){if(st.imprimindo){cxEl('ritmo').value=LS.g('fdo_etq_caixas_ritmo','rapido');return;}LS.s('fdo_etq_caixas_ritmo',v==='normal'?'normal':'rapido');}
+function cxJuntarPayloads(partes,modo,rapido){
+  // Cada imagem conserva seus próprios dados e comando de impressão. No modo rápido,
+  // somente configurações idênticas do começo de cada etiqueta são descartadas.
+  const prefixo=modo==='escpos'?new Uint8Array([0x1B,0x40,0x1B,0x61,0x01]):modo==='tspl'?new TextEncoder().encode('SIZE 60 mm,50 mm\r\nGAP 2 mm,0 mm\r\nDIRECTION 1\r\nREFERENCE 0,0\r\n'):null;
+  const compactas=partes.map((p,i)=>rapido&&i>0&&prefixo&&p.length>prefixo.length&&prefixo.every((b,j)=>p[j]===b)?p.subarray(prefixo.length):p);
+  const out=new Uint8Array(compactas.reduce((s,p)=>s+p.length,0));let off=0;compactas.forEach(p=>{out.set(p,off);off+=p.length;});return out;
+}
 function cxPayload(registros){
-  const anterior=etqCanvas;
-  try{const partes=registros.map(r=>{etqCanvas=cxDesenhar(r);return encodeEtiqueta(getPrintMode(),1);});const out=new Uint8Array(partes.reduce((s,p)=>s+p.length,0));let off=0;partes.forEach(p=>{out.set(p,off);off+=p.length;});return out;}finally{etqCanvas=anterior;}
+  const anterior=etqCanvas,modo=getPrintMode();
+  try{const partes=registros.map(r=>{etqCanvas=cxDesenhar(r);return encodeEtiqueta(modo,1);});return cxJuntarPayloads(partes,modo,cxRitmo(registros.length)===10);}finally{etqCanvas=anterior;}
 }
 function cxOperador(){const o=OP.atual();return {id:o?o.id:null,nome:getOp()};}
 function cxIniciarTentativa(arr,ids,tipo,id,agora,op){
@@ -6363,7 +6382,7 @@ async function cxEnviar(registros,tipo,novo){
     if(novo){if(registros.some(r=>arr.some(a=>a.id===r.id||a.codigo===r.codigo)))throw Error('Código repetido. Tente novamente.');arr=[...arr,...registros];}
     if(registros.some(r=>!arr.some(a=>a.id===r.id)))throw Error('Caixa não encontrada no histórico.');
     id=crypto.randomUUID();cxSalvar(cxIniciarTentativa(arr,registros.map(r=>r.id),tipo,id,Date.now(),cxOperador()));persistido=true;
-    resultado=(await btConectarEnviar(dados,(t,c)=>cxStatus(campo,t,c),true))===true;
+    resultado=(await btConectarEnviar(dados,(t,c)=>cxStatus(campo,t,c),true,cxRitmo(registros.length)))===true;
     cxSalvar(cxFinalizarTentativa(cxLer(),id,resultado?'enviado':'nao_confirmado'));gravacaoFinal=true;
   }catch(e){cxStatus(campo,e.message||'Falha ao imprimir.','err');if(persistido&&!resultado){try{cxSalvar(cxFinalizarTentativa(cxLer(),id,'nao_confirmado'));}catch(_){}}}
   finally{
