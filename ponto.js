@@ -23,6 +23,7 @@ const diaSemana=date=>new Date(date+'T12:00:00-03:00').getUTCDay();
 const dinheiro=cent=>((Number(cent)||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const idNovo=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
 const tipos=['entrada','inicio_intervalo','fim_intervalo','saida'];
+const nomesMarcacoes={entrada:'Entrada',inicio_intervalo:'Início do intervalo',fim_intervalo:'Retorno do intervalo',saida:'Saída'};
 const gpsBase={lat:-20.5294456,lng:-47.3940625,raio:150};
 function distM(a,b,c,d){const R=6371000;const v=(c-a)*Math.PI/180,w=(d-b)*Math.PI/180,t=a*Math.PI/180,u=c*Math.PI/180;const z=Math.sin(v/2)**2+Math.cos(t)*Math.cos(u)*Math.sin(w/2)**2;return Math.round(2*R*Math.atan2(Math.sqrt(z),Math.sqrt(1-z)))}
 function vigentes(versoes,dia){const ds=Object.keys(versoes||{}).filter(d=>d.slice(0,10)<=dia).sort();return ds.length?versoes[ds[ds.length-1]]:null}
@@ -32,7 +33,10 @@ const P={
  db:null,auth:null,uid:'',gerente:false,funcId:'',perfil:null,pares:{},colabs:{},regras:{},salarios:{},avisos:{},marcacoes:{},aprovacoes:{},ajustes:{},ocorrencias:{},solicitacoes:{},solucoes:{},conferencias:{},fechamentos:{},area:{...gpsBase},offset:null,fila:[],emEnvio:false,carregando:false,
  status(msg,tipo=''){const e=$('mensagem');e.textContent=msg;e.className='status '+tipo},
  cache(){try{return JSON.parse(localStorage.getItem('fdo_ponto_sess_v1')||'null')}catch{return null}},
- cacheSalvar(){try{localStorage.setItem('fdo_ponto_sess_v1',JSON.stringify({uid:this.uid,funcId:this.funcId,perfil:this.perfil,area:this.area}))}catch(e){this.status('Armazenamento indisponível. Não registre ponto neste aparelho.','err')}},
+ cacheSalvar(){
+  const marca=this.ultimaMarcacao();
+  const ultima=marca?{tipo:marca.tipo,clienteTs:marca.clienteTs,id:marca.id}:null;
+  try{localStorage.setItem('fdo_ponto_sess_v1',JSON.stringify({uid:this.uid,funcId:this.funcId,perfil:this.perfil,area:this.area,ultima}))}catch(e){this.status('Armazenamento indisponível. Não registre ponto neste aparelho.','err')}},
  lerFila(){try{const v=JSON.parse(localStorage.getItem('fdo_ponto_fila_v1')||'[]');return Array.isArray(v)?v:[]}catch{return []}},
  gravarFila(){localStorage.setItem('fdo_ponto_fila_v1',JSON.stringify(this.fila))},
  async init(){
@@ -53,7 +57,11 @@ const P={
    if(this.fila.some(v=>v.uid!==this.uid))console.warn('[PONTO] Existem registros locais de outra identidade. Preservados para conferência; não apagados.');
    const cache=this.cache();
    if(!navigator.onLine){
-    if(cache&&cache.uid===this.uid&&cache.funcId){this.funcId=cache.funcId;this.perfil=cache.perfil;this.area=cache.area||this.area;this.marcacoes={};this.telaFuncionario();this.status('Sem internet: registros ficarão pendentes de sincronização.','err')}
+    if(cache&&cache.uid===this.uid&&cache.funcId&&cache.perfil&&cache.perfil.ativo===true&&Object.prototype.hasOwnProperty.call(cache,'ultima')){
+     this.funcId=cache.funcId;this.perfil=cache.perfil;this.area=cache.area||this.area;
+     this.apenasLocal=true;this.ultimaCache=cache.ultima;this.telaFuncionario();
+     this.status('Sem internet. As marcações serão guardadas neste aparelho.','err');
+    }
     else this.status('Conecte-se à internet para confirmar o acesso.','err');
    }else await this.recarregar();
    window.addEventListener('online',()=>this.recarregar());
@@ -65,10 +73,15 @@ const P={
    const snap=await this.db.ref('fdo_ponto_gerentes/'+this.uid).once('value');
    this.gerente=!!(snap.val()&&snap.val().ativo===true);
    const off=await this.db.ref('.info/serverTimeOffset').once('value');this.offset=Number(off.val())||0;
-   if(this.gerente){show('ativacao',false);show('funcionario',false);show('gerencia');await this.atualizarGerencia();this.aba('resumo')}
+   if(this.gerente){localStorage.removeItem('fdo_ponto_sess_v1');this.funcId='';txt('perfil-tela','Gerência');show('ativacao',false);show('funcionario',false);show('gerencia');await this.atualizarGerencia();this.aba('resumo')}
    else{
     const link=(await this.db.ref('fdo_ponto_vinculos/'+this.uid).once('value')).val();
-    if(!link||link.ativo!==true){this.funcId='';show('ativacao');show('funcionario',false);show('gerencia',false);this.status('Celular ainda não autorizado pela gerência.');return}
+    if(!link||link.ativo!==true){localStorage.removeItem('fdo_ponto_sess_v1');this.perfil=null;this.funcId='';txt('perfil-tela','Autorização');show('ativacao');show('funcionario',false);show('gerencia',false);this.status('Celular ainda não autorizado pela gerência.');return}
+    if(this.funcId!==link.funcionarioId){
+     this.perfil=null;show('funcionario',false);
+     const salvo=this.cache();
+     if(salvo&&(salvo.uid!==this.uid||salvo.funcId!==link.funcionarioId))localStorage.removeItem('fdo_ponto_sess_v1');
+    }
     this.funcId=link.funcionarioId;await this.atualizarFuncionario();
    }
    await this.sincronizarFila();
@@ -79,24 +92,25 @@ const P={
  async atualizarFuncionario(){
   if(!this.funcId)return;
   try{
-   const root=this.db.ref;
    const caminhos=['fdo_ponto_colaboradores/'+this.funcId,'fdo_ponto_marcacoes/'+this.funcId,'fdo_ponto_aprovacoes/'+this.funcId,'fdo_ponto_conferencias/'+this.funcId,'fdo_ponto_regras/'+this.funcId,'fdo_ponto_avisos_gerais','fdo_ponto_avisos_individuais/'+this.funcId,'fdo_ponto_config/area','fdo_ponto_ajustes/'+this.funcId,'fdo_ponto_ocorrencias/'+this.funcId];
-   const dados=await Promise.all(caminhos.map(p=>this.db.ref(p).once('value').then(s=>s.val()).catch(()=>null)));
-   if(!dados[0]||dados[0].ativo!==true){this.funcId='';show('funcionario',false);show('ativacao');this.status('Cadastro do funcionário inativo ou indisponível.','err');return}
-   this.perfil=dados[0];this.marcacoes=dados[1]||{};this.aprovacoes=dados[2]||{};this.conferencias=dados[3]||{};this.regras=dados[4]||{};
+   const dados=await Promise.all(caminhos.map(p=>this.db.ref(p).once('value').then(s=>s.val())));
+   if(!dados[0]||dados[0].ativo!==true){localStorage.removeItem('fdo_ponto_sess_v1');this.perfil=null;this.funcId='';show('funcionario',false);show('ativacao');this.status('Cadastro do funcionário inativo ou indisponível.','err');return}
+   this.apenasLocal=false;this.ultimaCache=null;this.perfil=dados[0];this.marcacoes=dados[1]||{};this.aprovacoes=dados[2]||{};this.conferencias=dados[3]||{};this.regras=dados[4]||{};
    this.avisos={gerais:dados[5]||{},individuais:dados[6]||{}};this.area=dados[7]||this.area;this.ajustes=dados[8]||{};this.ocorrencias=dados[9]||{};this.cacheSalvar();this.telaFuncionario();
    this.status('Acesso autorizado. Registre sua entrada ou saída normalmente.','ok');
   }catch(e){this.status('Erro ao carregar seus registros. Tente novamente.','err');console.warn(e)}
  },
- telaFuncionario(){show('ativacao',false);show('gerencia',false);show('funcionario');this.renderFuncionario()},
+ telaFuncionario(){txt('perfil-tela','Área do funcionário');show('ativacao',false);show('gerencia',false);show('funcionario');this.renderFuncionario()},
  eventosFuncionario(){
   const obj={...this.marcacoes};
   this.fila.filter(v=>v.funcionarioId===this.funcId&&v.uid===this.uid).forEach(v=>{obj[v.id]=v.registro});
   return obj;
  },
  ultimaMarcacao(){
-  const a=Object.values(this.eventosFuncionario()).filter(e=>tipos.includes(e.tipo)).sort((u,v)=>u.clienteTs-v.clienteTs);
-  return a.length?a[a.length-1]:null;
+  const validas=this.marcasDe(this.funcId).filter(e=>e.decisao!=='rejeitado');
+  const recente=validas[validas.length-1];
+  if(this.apenasLocal&&this.ultimaCache&&(!recente||this.ultimaCache.clienteTs>recente.clienteTs))return this.ultimaCache;
+  return recente||null;
  },
  proximaAcao(){
   const anterior=this.ultimaMarcacao();
@@ -107,19 +121,31 @@ const P={
  renderFuncionario(){
   if(!this.perfil)return;
   txt('nome-func',this.perfil.nome);txt('data-func',new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'full'}));
+  const ultima=this.ultimaMarcacao(),naFila=this.fila.filter(v=>v.uid===this.uid&&v.funcionarioId===this.funcId).length;
+  txt('ultima-marcacao',ultima?'Última marcação: '+nomesMarcacoes[ultima.tipo]+' · '+new Date(ultima.clienteTs).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})+' às '+horaBR(ultima.clienteTs):'Ainda não há marcações.');
+  txt('fila-func',naFila===1?'1 marcação aguarda envio neste aparelho.':naFila?naFila+' marcações aguardam envio neste aparelho.':'');
   const next=this.proximaAcao();
   txt('principal',({entrada:'REGISTRAR ENTRADA',saida:'REGISTRAR SAÍDA',fim_intervalo:'RETORNAR DO INTERVALO'})[next]);
-  const pausa=next==='saida';show('intervalo',pausa);
+  const pausa=next==='saida'&&!this.registrando;show('intervalo',pausa);
   txt('estado-func',next==='entrada'?'Fora do expediente':next==='saida'?'Jornada iniciada': 'Em intervalo');
+  show('horas-offline',!!this.apenasLocal);show('horas-painel',!this.apenasLocal);show('avisos-painel',!this.apenasLocal);
+  if(this.apenasLocal)return;
   const mes=$('mes-func').value||mesAtual(),dados=this.resumoMes(this.funcId,mes);
   txt('horas-func',horas(dados.confirmados));txt('pend-func',horas(dados.provisorios));
   $('dias-func').innerHTML=this.tabelaDias(dados);
   const conf=ultimo((this.conferencias||{})[mes]),finger=this.fingerprint(this.funcId,mes);
-  txt('conf-func',conf?(conf.resumo===finger?'✓ Conferência registrada':'Relatório alterado: confira novamente'):'Conferência ainda não registrada');
+  const conferido=conf&&conf.resumo===finger,mesEmCurso=mes>=mesAtual();
+  $('conferir-mes').disabled=!!(mesEmCurso||dados.pendencias||conferido);
+  txt('conf-func',mesEmCurso?'Mês em andamento. Você poderá conferir após o último dia.':
+   conferido?'✓ Conferência registrada':dados.pendencias?'Há dias pendentes de conferência.':
+   conf?'Relatório alterado: confira novamente':'Conferência ainda não registrada');
   const all=Object.values(this.avisos.gerais||{}).concat(Object.values(this.avisos.individuais||{})).sort((a,b)=>(b.clienteTs||0)-(a.clienteTs||0)).slice(0,15);
   $('avisos-func').innerHTML=all.length?all.map(o=>'<div class="list-row">'+xhtml(o.texto)+'<div class="tiny">'+xhtml(dataBR(o.clienteTs))+'</div></div>').join(''):'<div class="muted">Sem avisos.</div>';
-  const pediu=new URLSearchParams(location.search).get('acao');
-  if(pediu&&pediu!==next&&tipos.includes(pediu))txt('feedback','O QR solicitou outra ação. Confira o botão exibido antes de registrar.');
+  if(!this.qrConferido){
+   const pediu=new URLSearchParams(location.search).get('acao');
+   if(pediu&&pediu!==next&&tipos.includes(pediu))txt('feedback','O QR solicitou outra ação. Confira o botão exibido antes de registrar.');
+   this.qrConferido=true;
+  }
  },
  async gpsAgora(){
   if(!navigator.geolocation)return{situacao:'indisponivel'};
@@ -134,24 +160,25 @@ const P={
  async registrar(tipo){
   if(this.gerente||!this.funcId||!this.perfil||!tipos.includes(tipo)||this.registrando)return;
   if(tipo!==this.proximaAcao()&&!(tipo==='inicio_intervalo'&&this.proximaAcao()==='saida')){this.status('Sequência de ponto incompatível; confira a marcação anterior.','err');return}
+  const instanteDoToque=Date.now();
   this.registrando=true;$('principal').disabled=true;show('intervalo',false);
   try{
    txt('feedback','Verificando a localização para registrar o horário...');
    if(navigator.onLine){try{const a=await this.db.ref('fdo_ponto_config/area').once('value');if(a.val())this.area=a.val();const o=await this.db.ref('.info/serverTimeOffset').once('value');this.offset=Number(o.val())||0}catch(e){this.offset=null}}
    const geo=await this.gpsAgora(),offline=!navigator.onLine,relogio=this.offset===null||Math.abs(this.offset)>300000;
    const status=offline?'sem_internet':relogio?'relogio':geo.situacao==='dentro'?'normal':'pendente';
-   const registro={tipo,uid:this.uid,clienteTs:Date.now(),servidorTs:firebase.database.ServerValue.TIMESTAMP,gps:geo,avaliacao:status,origem:'celular'};
+   const registro={tipo,uid:this.uid,clienteTs:instanteDoToque,servidorTs:firebase.database.ServerValue.TIMESTAMP,gps:geo,avaliacao:status,origem:'celular'};
    const id=this.db.ref('fdo_ponto_marcacoes/'+this.funcId).push().key;
    const item={id,uid:this.uid,funcionarioId:this.funcId,registro};
    this.fila.push(item);
    try{this.gravarFila()}catch{this.fila.pop();throw new Error('Falha ao salvar marcação no aparelho. Nenhum ponto foi registrado.')}
-   this.marcacoes[id]=registro;
+   this.marcacoes[id]=registro;this.cacheSalvar();
    this.renderFuncionario();
    if(!offline)await this.sincronizarFila();
    const aindaLocal=this.fila.some(x=>x.id===id),pendente=status!=='normal';
    const msg=geo.situacao==='fora'?(aindaLocal?'Você está fora da fábrica. Ponto salvo no aparelho; aguardando sincronização e APROVAÇÃO da gerência.':'Você está fora da fábrica. Ponto registrado, PENDENTE DE APROVAÇÃO.'):aindaLocal?'Registro salvo no aparelho, aguardando sincronização e aprovação da gerência.':pendente?'Ponto registrado, PENDENTE DE APROVAÇÃO da gerência por GPS/relógio.':'Ponto registrado e confirmado.';
    txt('feedback',msg);
-  }catch(e){this.status(e.message||'Não foi possível registrar o ponto.','err')}
+  }catch(e){const msg=e.message||'Não foi possível registrar o ponto.';txt('feedback',msg);this.status(msg,'err')}
   finally{this.registrando=false;$('principal').disabled=false;this.renderFuncionario()}
  },
  async sincronizarFila(){
@@ -159,10 +186,17 @@ const P={
   this.emEnvio=true;
   try{
    for(const item of [...this.fila]){
-    if(item.uid!==this.uid)continue;
+    if(item.uid!==this.uid||item.funcionarioId!==this.funcId||this.gerente)continue;
     try{
-     await this.db.ref('fdo_ponto_marcacoes/'+item.funcionarioId+'/'+item.id).set(item.registro);
-     this.fila=this.fila.filter(x=>x.id!==item.id);this.gravarFila();
+     const ref=this.db.ref('fdo_ponto_marcacoes/'+item.funcionarioId+'/'+item.id);
+     try{await ref.set(item.registro)}catch(erro){
+      // Uma gravação pode ter chegado ao servidor antes da perda da conexão.
+      const existente=(await ref.once('value')).val();
+      if(!existente||existente.uid!==item.uid||existente.tipo!==item.registro.tipo||existente.clienteTs!==item.registro.clienteTs)throw erro;
+     }
+     const restante=this.fila.filter(x=>x.id!==item.id);
+     localStorage.setItem('fdo_ponto_fila_v1',JSON.stringify(restante));
+     this.fila=restante;
     }catch(e){console.warn('[PONTO] fila pendente',e);if(item.registro.avaliacao==='normal')item.registro.avaliacao='sem_internet';this.gravarFila();this.status('Há marcações aguardando sincronização. Não limpe os dados do aplicativo.','err');break}
    }
    if(this.funcId&&!this.gerente&&navigator.onLine)await this.atualizarFuncionario();
@@ -175,7 +209,9 @@ const P={
   const registros=Object.entries(v).map(([key,e])=>{
    const decisoes=a[key]||{},last=ultimo(decisoes),aj=(this.gerente?(this.ajustes[id]||{}):this.ajustes)||{},corr=ultimo(aj[key]||{});
    const servidor=typeof e.servidorTs==='number'?e.servidorTs:null;const drift=e.origem==='celular'&&e.avaliacao==='normal'&&servidor&&Math.abs(e.clienteTs-servidor)>300000;
-   const efetivo=corr?corr.clienteTs:(e.origem==='celular'&&servidor&&!drift?servidor:e.clienteTs);
+   // Sem internet, o servidor só conhece o instante do envio posterior.
+   const usarServidor=e.origem==='celular'&&servidor&&!drift&&e.avaliacao!=='sem_internet';
+   const efetivo=corr?corr.clienteTs:(usarServidor?servidor:e.clienteTs);
    return {...e,id:key,originalTs:e.clienteTs,clienteTs:Number(efetivo)||0,corrigido:!!corr,avaliacao:drift?'relogio':e.avaliacao,decisao:last?last.decisao:null,justificativa:last?last.motivo:null};
   }).filter(e=>e.clienteTs>0&&tipos.includes(e.tipo));
   return registros.sort((a,b)=>a.clienteTs-b.clienteTs||a.id.localeCompare(b.id));
@@ -293,7 +329,12 @@ const P={
    this.prepararSeletores();this.renderPendencias();this.renderRelatorio();this.preencherGPS();this.status('Gerência atualizada.','ok');
   }catch(e){console.error('[PONTO] gerência',e);this.status('Erro ao carregar a gerência. Verifique as Rules e sua autorização.','err')}
  },
- aba(a){for(const nome of ['resumo','cadastro','mes','avisos','gps'])show('aba-'+nome,nome===a)},
+ aba(a){
+  document.querySelectorAll('.nav [aria-controls]').forEach(b=>{
+   const painel=b.getAttribute('aria-controls'),ativo=painel==='aba-'+a;
+   show(painel,ativo);b.setAttribute('aria-pressed',String(ativo));
+  });
+ },
  prepararSeletores(){
   const itens=Object.entries(this.colabs).sort((a,b)=>String(a[1].nome).localeCompare(String(b[1].nome),'pt-BR'));
   const opts=itens.map(([id,p])=>'<option value="'+xhtml(id)+'">'+xhtml(p.nome)+'</option>').join('');
@@ -314,7 +355,7 @@ const P={
  renderVinculos(id){
   const p=Object.entries(this.pares).filter(([,v])=>v.funcionarioId===id);
   $('lista-vinculos').innerHTML=p.length?p.map(([uid,v])=>'<div class="list-row">'+xhtml(uid)+' · '+(v.ativo?'Ativo':'Revogado')+
-   (v.ativo?' <button class="btn" onclick="P.revogar('+JSON.stringify(uid)+')">Revogar</button>':'')+'</div>').join(''):'Nenhum celular vinculado.';
+   (v.ativo?' <button class="btn" data-uid="'+xhtml(uid)+'" onclick="P.revogar(this.dataset.uid)">Revogar</button>':'')+'</div>').join(''):'Nenhum celular vinculado.';
  },
  async salvarFuncionario(){
   if(!this.gerente)return;
@@ -354,10 +395,10 @@ const P={
    for(const e of this.marcasDe(id)){
     if(e.decisao||e.avaliacao==='normal'||e.avaliacao==='aprovado')continue;
     html.push('<div class="list-row"><strong>'+xhtml(p.nome)+'</strong> — '+xhtml(dataBR(e.clienteTs))+' '+xhtml(horaBR(e.clienteTs))+
-     ' · '+xhtml(e.tipo)+'<div class="muted">Situação: '+xhtml(e.avaliacao)+' · GPS: '+xhtml(e.gps&&e.gps.situacao||'indisponível')+'</div>'+
-     '<div class="actions"><button class="btn" onclick="P.decidir('+JSON.stringify(id)+','+JSON.stringify(e.id)+',\'aprovado\')">Aprovar</button>'+
-     '<button class="btn" onclick="P.decidir('+JSON.stringify(id)+','+JSON.stringify(e.id)+',\'rejeitado\')">Rejeitar</button>'+
-     '<button class="btn" onclick="P.ajustar('+JSON.stringify(id)+','+JSON.stringify(e.id)+')">Corrigir horário</button></div></div>');
+     ' · '+xhtml(nomesMarcacoes[e.tipo])+'<div class="muted">Situação: '+xhtml(e.avaliacao)+' · GPS: '+xhtml(e.gps&&e.gps.situacao||'indisponível')+'</div>'+
+     '<div class="actions"><button class="btn" data-emp="'+xhtml(id)+'" data-registro="'+xhtml(e.id)+'" onclick="P.decidir(this.dataset.emp,this.dataset.registro,\'aprovado\')">Aprovar</button>'+
+     '<button class="btn" data-emp="'+xhtml(id)+'" data-registro="'+xhtml(e.id)+'" onclick="P.decidir(this.dataset.emp,this.dataset.registro,\'rejeitado\')">Rejeitar</button>'+
+     '<button class="btn" data-emp="'+xhtml(id)+'" data-registro="'+xhtml(e.id)+'" onclick="P.ajustar(this.dataset.emp,this.dataset.registro)">Corrigir horário</button></div></div>');
    }
   }
   $('pendencias-ger').innerHTML=html.length?html.join(''):'<div class="status ok">Nenhuma marcação pendente.</div>';
@@ -366,7 +407,7 @@ const P={
    for(const [reqId,r] of Object.entries(reqs||{})){
     if(Object.keys((this.solucoes[id]||{})[reqId]||{}).length)continue;
     sol.push('<div class="list-row"><strong>'+xhtml((this.colabs[id]||{}).nome||id)+'</strong> — '+xhtml(r.mes)+'<p>'+xhtml(r.texto)+'</p>'+
-    '<button class="btn" onclick="P.resolverSolicitacao('+JSON.stringify(id)+','+JSON.stringify(reqId)+')">Marcar como analisada</button></div>');
+    '<button class="btn" data-emp="'+xhtml(id)+'" data-registro="'+xhtml(reqId)+'" onclick="P.resolverSolicitacao(this.dataset.emp,this.dataset.registro)">Marcar como analisada</button></div>');
    }
   }
   $('solicitacoes-ger').innerHTML=sol.length?sol.join(''):'<div class="status ok">Nenhuma solicitação pendente.</div>';
@@ -414,8 +455,8 @@ const P={
  preencherGPS(){const a=this.area||gpsBase;$('gps-lat').value=a.lat;$('gps-lng').value=a.lng;$('gps-raio').value=a.raio},
  async salvarGPS(){
   if(!this.gerente)return;
-  const lat=Number($('gps-lat').value),lng=Number($('gps-lng').value),raio=Number($('gps-raio').value);
-  if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||raio<20||raio>2000)return alert('Valores GPS inválidos.');
+  const lat=$('gps-lat').valueAsNumber,lng=$('gps-lng').valueAsNumber,raio=$('gps-raio').valueAsNumber;
+  if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||!Number.isFinite(raio)||raio<20||raio>2000)return alert('Valores GPS inválidos.');
   try{await this.db.ref('fdo_ponto_config/area').set({lat,lng,raio});this.area={lat,lng,raio};this.status('Área de registro atualizada.','ok')}
   catch(e){this.status('Erro ao salvar a área de registro.','err')}
  },

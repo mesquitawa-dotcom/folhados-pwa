@@ -53,6 +53,13 @@ assert(res.dias.some(d=>d.data==='2026-06-10'&&d.provisorio),'dia sem marcação
 P.ocorrencias.emp.f1={data:'2026-06-10',tipo:'feriado',nota:'Sem desconto'};
 res=P.resumoMes('emp','2026-06');
 assert(res.dias.some(d=>d.data==='2026-06-10'&&!d.provisorio&&d.abonado),'feriado não vira falta automática');
+// Uma marcação guardada sem rede pode chegar horas depois, inclusive no dia seguinte.
+P.marcacoes.emp={a:{...regs.a,origem:'celular',avaliacao:'sem_internet',servidorTs:t('19:00')},d:{...regs.d,tipo:'saida'}};
+P.aprovacoes.emp={};P.regras.emp={};P.ocorrencias.emp={};
+assert.strictEqual(P.marcasDe('emp')[0].clienteTs,t('07:35'));
+assert.strictEqual(P.resumoMes('emp','2026-06').provisorios,588);
+P.aprovacoes.emp.a={dec:{decisao:'aprovado'}};
+assert.strictEqual(P.resumoMes('emp','2026-06').confirmados,588);
 for(const key of ['fdo_ponto_gerentes','fdo_ponto_vinculos','fdo_ponto_marcacoes','fdo_ponto_financeiro','fdo_ponto_aprovacoes','fdo_ponto_ajustes','fdo_ponto_conferencias','fdo_ponto_fechamentos'])assert(rules[key],'Rules ausentes: '+key);
 assert.strictEqual(rules.fdo_ponto_financeiro['.read'].includes('fdo_ponto_gerentes'),true);
 assert.strictEqual(rules.fdo_ponto_marcacoes.$fid.$mid['.write'].includes('!data.exists()'),true);

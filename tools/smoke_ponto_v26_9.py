@@ -24,7 +24,7 @@ window.firebase.auth=function(){return{
  signInAnonymously:async()=>({user:{uid:'emp1'}})
 }};
 window.firebase.auth.Auth={Persistence:{LOCAL:'local'}};
-const DATA={
+const DATA=window.DATA={
  'fdo_ponto_gerentes/emp1':null,
  'fdo_ponto_gerentes/gerente':{ativo:true},
  'fdo_ponto_vinculos/emp1':{funcionarioId:'jack',ativo:true},
@@ -34,13 +34,14 @@ const DATA={
  'fdo_ponto_config/area':{lat:-20.5294456,lng:-47.3940625,raio:150},
  '.info/serverTimeOffset':0
 };
-let seq=0;
+Object.assign(DATA,JSON.parse(localStorage.getItem('firebase-ficticio')||'{}'));
+const persistir=()=>localStorage.setItem('firebase-ficticio',JSON.stringify(DATA));
 window.firebase.database=function(){return{
  ref(path){return{
   once:async()=>({val:()=>DATA[path]??null}),
-  push(value){const id='teste'+(++seq);if(value){DATA[path+'/'+id]={...value,servidorTs:Date.now()};return Promise.resolve()}
+  push(value){const n=Number(localStorage.seq||0)+1;localStorage.seq=n;const id='teste'+n;if(value){DATA[path+'/'+id]={...value,servidorTs:Date.now()};return Promise.resolve()}
    return {key:id}},
-  set:async value=>{const v={...value,servidorTs:Date.now()};DATA[path]=v;const a=path.split('/');if(a[0]==='fdo_ponto_marcacoes'&&a.length===3){const par=a.slice(0,-1).join('/');DATA[par]={...(DATA[par]||{}),[a[2]]:v}}},
+  set:async value=>{const v={...value,servidorTs:Date.now()};DATA[path]=v;const a=path.split('/');if(a[0]==='fdo_ponto_marcacoes'&&a.length===3){const par=a.slice(0,-1).join('/');DATA[par]={...(DATA[par]||{}),[a[2]]:v}}persistir()},
   update:async value=>{DATA[path]={...(DATA[path]||{}),...value}}
  }}
 }};
@@ -65,12 +66,46 @@ try:
     p.screenshot(path=str(OUT/'ponto-funcionario.png'),full_page=True)
     p.locator('#principal').click()
     p.wait_for_function("document.querySelector('#principal').textContent.includes('SAÍDA')",timeout=15000)
+    p.wait_for_function("!P.registrando && P.fila.length===0")
+    assert 'Entrada' in p.locator('#ultima-marcacao').inner_text()
+    # Reinicia o módulo sem conexão. O Firebase simulado conserva a identidade.
+    ctx.add_init_script("Object.defineProperty(navigator,'onLine',{get:()=>!sessionStorage.semRede, configurable:true})")
+    p.evaluate("sessionStorage.semRede='1'")
+    p.reload()
+    p.locator('#funcionario').wait_for(state='visible')
+    assert p.locator('#principal').inner_text()=='REGISTRAR SAÍDA'
+    assert p.locator('#horas-offline').is_visible() and not p.locator('#horas-painel').is_visible()
+    p.locator('#intervalo').click()
+    p.wait_for_function("!P.registrando && P.fila.length===1")
+    assert 'aguarda envio' in p.locator('#fila-func').inner_text()
+    p.reload()
+    p.locator('#funcionario').wait_for(state='visible')
+    assert p.locator('#principal').inner_text()=='RETORNAR DO INTERVALO'
+    p.evaluate("delete sessionStorage.semRede; window.dispatchEvent(new Event('online'))")
+    p.wait_for_function("!P.apenasLocal && !P.emEnvio && P.fila.length===0")
+    assert 'aguarda envio' not in p.locator('#fila-func').inner_text()
+    p.locator('#principal').click()
+    p.wait_for_function("!P.registrando && P.proximaAcao()==='saida'")
     ctx.set_geolocation({'latitude':-20.49,'longitude':-47.35,'accuracy':15})
     p.locator('#principal').click()
     p.wait_for_function("document.querySelector('#feedback').textContent.includes('fora da fábrica')",timeout=15000)
    else:
     p.locator('#gerencia').wait_for(state='visible',timeout=15000)
-    p.locator('#aba-cadastro').evaluate("(e)=>e.classList.remove('off')")
+    p.evaluate("""()=>{DATA.fdo_ponto_marcacoes={jack:{marca1:{tipo:'entrada',clienteTs:Date.now(),avaliacao:'pendente'}}};
+     DATA.fdo_ponto_solicitacoes={jack:{sol1:{mes:'2026-06',texto:'Teste'}}};
+     DATA.fdo_ponto_vinculos={uid1:{funcionarioId:'jack',ativo:true}};return P.atualizarGerencia()}""")
+    # Captura as ações na borda de gravação fictícia e preserva os fluxos de confirmação.
+    p.on('dialog',lambda d:d.accept('Conferido no teste') if d.type=='prompt' and 'AAAA-' not in d.message else d.accept(d.default_value) if d.type=='prompt' else d.accept())
+    for texto,raiz in [('Aprovar','fdo_ponto_aprovacoes'),('Rejeitar','fdo_ponto_aprovacoes'),('Corrigir horário','fdo_ponto_ajustes'),('Marcar como analisada','fdo_ponto_solucoes')]:
+     antes=p.evaluate("r=>Object.keys(DATA).filter(k=>k.startsWith(r+'/jack/')).length",raiz)
+     p.get_by_role('button',name=texto,exact=True).click()
+     p.wait_for_function("([r,n])=>Object.keys(DATA).filter(k=>k.startsWith(r+'/jack/')).length===n+1",arg=[raiz,antes])
+    p.get_by_role('button',name='Funcionários',exact=True).click()
+    assert p.get_by_role('button',name='Funcionários',exact=True).get_attribute('aria-pressed')=='true'
+    p.locator('#emp-selecionado').select_option('jack')
+    p.get_by_role('button',name='Revogar',exact=True).click()
+    p.wait_for_function("DATA['fdo_ponto_vinculos/uid1']?.ativo===false")
+
     assert p.locator('#emp-selecionado').locator('option').count()>1
     p.screenshot(path=str(OUT/'ponto-gerencia.png'),full_page=True)
    ctx.close()
