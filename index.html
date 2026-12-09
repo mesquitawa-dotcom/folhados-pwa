@@ -2,7 +2,9 @@
 <html lang="pt-BR">
 <head>
   <!-- ════════════════════════════════════════════════════════════
-       FOLHADOS D'OURO — atualização v26.11.0
+       FOLHADOS D'OURO — atualização v26.11.1
+       NOVIDADES v26.11.1:
+       • Busca em todas as etapas, navegação por teclado e consulta das formas assadas.
        NOVIDADES v26.11.0:
        • Promoção isolada do módulo Etiquetas v26.10.7: caixas, avulsas, modelos, histórico, impressora.
        • Código individual por caixa, editor com prévia fixa e gerenciamento de modelos; sem movimentar estoque.
@@ -230,7 +232,7 @@
        • Service Worker: cache fdo-v24-7.
        ════════════════════════════════════════════════════════════ -->
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0905">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -397,7 +399,13 @@
     #s-start .modulos-label{padding:0 1.2rem .4rem}
     #s-start .modulo-desc{display:none}                             /* remove descrições dos cards */
     #s-start .modulo-nome{margin-bottom:0}
-    #s-start .modulo{padding:.8rem 1rem}
+    #s-start .modulo{padding:.65rem .75rem}
+    button.modulo{font:inherit;text-align:left;width:100%;flex-shrink:0}
+    button.modulo .modulo-nome,button.modulo .modulo-desc{display:block}
+    #s-start .modulo.ativo .badge-ativo{display:none}
+    #s-start .start-footer{display:flex;gap:.25rem;padding:.4rem .5rem}
+    #s-start .start-footer .link-btn{flex:1;min-width:0;overflow-wrap:anywhere;min-height:44px;padding:.35rem .1rem;font-size:.68rem;letter-spacing:0;text-transform:none}
+    button:focus-visible,a:focus-visible{outline:3px solid var(--gl);outline-offset:-3px}
 
     /* ════ v24.9 — RECEITAS em uma linha só ════
        Evita "Receita" numa linha e "1" em outra, e mantém a descrição
@@ -902,6 +910,7 @@
 .fluxo-chain{margin:.4rem 0 .4rem .35rem;padding-left:.55rem;border-left:2px solid var(--gold)}
 .fluxo-painel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
 .fluxo-painel-item{display:flex;flex-direction:column;justify-content:space-between;gap:.35rem;min-height:3.9rem;padding:.55rem .5rem;border:1px solid var(--brd);border-radius:.45rem;background:var(--bg2);color:var(--mut);font:inherit;font-size:.75rem;line-height:1.25;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.fluxo-painel-item span{color:#c5b896}
 .fluxo-painel-item strong{color:var(--gl);font-size:.95rem;font-weight:bold}
 .fluxo-estagio{display:block;color:var(--grn);font-size:.85rem;line-height:1.4;margin:.3rem 0}
 #s-fermentacao-lotes .btn-main,#s-fermentacao .btn-main,#s-forneamento .btn-main,#s-fluxo .btn-main,#s-rastreio .btn-main{font-size:.94rem;line-height:1.3;letter-spacing:0;text-transform:none;padding:.7rem .5rem}
@@ -978,7 +987,7 @@
   <div class="cfg-sep"></div>
   <div class="cfg-t" style="font-size:1rem">📱 Este aparelho</div>
   <div class="cfg-s" id="device-info" style="font-size:.68rem;line-height:1.45;word-break:break-all">Identificação Firebase: —</div>
-  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.11.0 · cache fdo-v26-11-0 · Firebase SDK local · App Check</div>
+  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.11.1 · cache fdo-v26-11-1 · Firebase SDK local · App Check</div>
   <div class="cfg-s" id="appcheck-info" style="font-size:.68rem;line-height:1.45">App Check: verificando…</div>
   <div class="cfg-s" id="storage-info" style="font-size:.68rem;line-height:1.45">Armazenamento local: verificando…</div>
   <div class="cfg-sep"></div>
@@ -1041,48 +1050,48 @@
   <button class="fluxo-home" data-perm="historico" onclick="abrirFluxo()">Ver fluxo e estágios da produção →</button>
   <div class="modulos-label">Módulos de Produção</div>
   <div class="modulos">
-    <div class="modulo ativo" data-perm="porcionamento" onclick="entrarPorcionamento()">
-      <div class="modulo-icon">⚖️</div>
-      <div class="modulo-info">
-        <div class="modulo-nome">Porcionamento</div>
-        <div class="modulo-desc">Pesagem por voz · Receitas 1, 2 e 3</div>
-      </div>
-      <div class="modulo-badge badge-ativo">Ativo</div>
-    </div>
-    <div class="modulo ativo" data-perm="batimento" onclick="entrarBatimento()">
-      <div class="modulo-icon">🥣</div>
-      <div class="modulo-info"><div class="modulo-nome">Bater a Massa</div><div class="modulo-desc">Seleciona o balde porcionado e confirma variáveis</div></div>
-      <div class="modulo-badge badge-ativo">Ativo</div>
-    </div>
-    <div class="modulo ativo" data-perm="laminacao" onclick="entrarLaminacao()">
-      <div class="modulo-icon">📐</div>
-      <div class="modulo-info"><div class="modulo-nome">Laminação</div><div class="modulo-desc">Agrupa as partes batidas e forma o lote</div></div>
-      <div class="modulo-badge badge-ativo">Ativo</div>
-    </div>
-    <div class="modulo ativo" data-perm="estoque" onclick="entrarEstoque()">
-      <div class="modulo-icon">📦</div>
-      <div class="modulo-info"><div class="modulo-nome">Estoque</div><div class="modulo-desc">Entradas, consumo das receitas e conferência semanal</div></div>
-      <div class="modulo-badge badge-ativo">Ativo</div>
-    </div>
-    <div class="modulo ativo" data-perm="modelagem" onclick="entrarModelagem()">
-      <div class="modulo-icon">🥐</div>
-      <div class="modulo-info"><div class="modulo-nome">Frio e Modelagem</div><div class="modulo-desc">Congelamento, descongelamento e montagem em formas</div></div>
-      <div class="modulo-badge badge-ativo">Ativo</div>
-    </div>
-    <div class="modulo ativo" data-perm="fermentacao" onclick="entrarFermentacao()">
-      <div class="modulo-icon">🌡️</div>
-      <div class="modulo-info"><div class="modulo-nome">Fermentação</div><div class="modulo-desc">Formas com croissants nos armários · até 20 por armário</div></div>
-      <div class="modulo-badge badge-ativo">Ativo</div>
-    </div>
-    <div class="modulo ativo" data-perm="forneamento" onclick="entrarForneamento()">
-      <div class="modulo-icon">🔥</div>
-      <div class="modulo-info"><div class="modulo-nome">Forneamento</div><div class="modulo-desc">Entrada e conclusão do assamento das formas</div></div>
-      <div class="modulo-badge badge-ativo">Ativo</div>
-    </div>
-    <div class="modulo ativo" data-perm="etiquetas" onclick="abrirMenuEtiquetas()">
-      <div class="modulo-icon">🏷</div><div class="modulo-info"><div class="modulo-nome">Etiquetas</div><div class="modulo-desc">Caixas de produtos · histórico e reimpressão</div></div>
-      <div class="modulo-badge badge-ativo">Ativo</div>
-    </div>
+    <button type="button" class="modulo ativo" data-perm="porcionamento" onclick="entrarPorcionamento()">
+      <span class="modulo-icon">⚖️</span>
+      <span class="modulo-info">
+        <span class="modulo-nome">Porcionamento</span>
+        <span class="modulo-desc">Pesagem por voz · Receitas 1, 2 e 3</span>
+      </span>
+      <span class="modulo-badge badge-ativo">Ativo</span>
+    </button>
+    <button type="button" class="modulo ativo" data-perm="batimento" onclick="entrarBatimento()">
+      <span class="modulo-icon">🥣</span>
+      <span class="modulo-info"><span class="modulo-nome">Bater a Massa</span><span class="modulo-desc">Seleciona o balde porcionado e confirma variáveis</span></span>
+      <span class="modulo-badge badge-ativo">Ativo</span>
+    </button>
+    <button type="button" class="modulo ativo" data-perm="laminacao" onclick="entrarLaminacao()">
+      <span class="modulo-icon">📐</span>
+      <span class="modulo-info"><span class="modulo-nome">Laminação</span><span class="modulo-desc">Agrupa as partes batidas e forma o lote</span></span>
+      <span class="modulo-badge badge-ativo">Ativo</span>
+    </button>
+    <button type="button" class="modulo ativo" data-perm="estoque" onclick="entrarEstoque()">
+      <span class="modulo-icon">📦</span>
+      <span class="modulo-info"><span class="modulo-nome">Estoque</span><span class="modulo-desc">Entradas, consumo das receitas e conferência semanal</span></span>
+      <span class="modulo-badge badge-ativo">Ativo</span>
+    </button>
+    <button type="button" class="modulo ativo" data-perm="modelagem" onclick="entrarModelagem()">
+      <span class="modulo-icon">🥐</span>
+      <span class="modulo-info"><span class="modulo-nome">Frio e Modelagem</span><span class="modulo-desc">Congelamento, descongelamento e montagem em formas</span></span>
+      <span class="modulo-badge badge-ativo">Ativo</span>
+    </button>
+    <button type="button" class="modulo ativo" data-perm="fermentacao" onclick="entrarFermentacao()">
+      <span class="modulo-icon">🌡️</span>
+      <span class="modulo-info"><span class="modulo-nome">Fermentação</span><span class="modulo-desc">Formas com croissants nos armários · até 20 por armário</span></span>
+      <span class="modulo-badge badge-ativo">Ativo</span>
+    </button>
+    <button type="button" class="modulo ativo" data-perm="forneamento" onclick="entrarForneamento()">
+      <span class="modulo-icon">🔥</span>
+      <span class="modulo-info"><span class="modulo-nome">Forneamento</span><span class="modulo-desc">Entrada e conclusão do assamento das formas</span></span>
+      <span class="modulo-badge badge-ativo">Ativo</span>
+    </button>
+    <button type="button" class="modulo ativo" data-perm="etiquetas" onclick="abrirMenuEtiquetas()">
+      <span class="modulo-icon">🏷</span><span class="modulo-info"><span class="modulo-nome">Etiquetas</span><span class="modulo-desc">Caixas de produtos · histórico e reimpressão</span></span>
+      <span class="modulo-badge badge-ativo">Ativo</span>
+    </button>
     <div class="modulo inativo">
       <div class="modulo-icon">📦</div>
       <div class="modulo-info"><div class="modulo-nome">Expedição</div><div class="modulo-desc">Controle de saída e rastreabilidade</div></div>
@@ -1090,9 +1099,9 @@
     </div>
   </div>
   <div class="start-footer">
-    <button class="link-btn" data-perm="calculadora" onclick="abrirCalc('start')">🧮 CALC</button>
-    <button class="link-btn" data-perm="historico" onclick="ir('historico-menu')">📋 HIST</button>
-    <button class="link-btn" onclick="entrarConfig()">CONFIG</button>
+    <button class="link-btn" data-perm="calculadora" onclick="abrirCalc('start')">Calculadora</button>
+    <button class="link-btn" data-perm="historico" onclick="ir('historico-menu')">Histórico</button>
+    <button class="link-btn" onclick="entrarConfig()">Configurações</button>
   </div>
 </div>
 
@@ -1539,14 +1548,14 @@
     <button class="fluxo-home" onclick="abrirFluxo('laminacoes')">Massas laminadas →</button>
     <button class="fluxo-home" onclick="abrirFluxo('fatias')">Fatias cortadas / produtos →</button>
     <button class="fluxo-home" onclick="abrirFluxo('formas')">Formas, fermentação e assamento →</button>
-    <div class="modulo ativo modulo-slim" onclick="ir('history')">
-      <div class="modulo-icon">🪣</div>
-      <div class="modulo-info"><div class="modulo-nome">Baldes de Produção</div></div>
-    </div>
-    <div class="modulo ativo modulo-slim" onclick="abrirHistBatimentos()">
-      <div class="modulo-icon">🥣</div>
-      <div class="modulo-info"><div class="modulo-nome">Batimentos concluídos</div></div>
-    </div>
+    <button type="button" class="modulo ativo modulo-slim" onclick="ir('history')">
+      <span class="modulo-icon">🪣</span>
+      <span class="modulo-info"><span class="modulo-nome">Baldes de Produção</span></span>
+    </button>
+    <button type="button" class="modulo ativo modulo-slim" onclick="abrirHistBatimentos()">
+      <span class="modulo-icon">🥣</span>
+      <span class="modulo-info"><span class="modulo-nome">Batimentos concluídos</span></span>
+    </button>
   </div>
   <div class="start-footer">
     <button class="link-btn" onclick="ir('start')">← Início</button>
@@ -1795,10 +1804,10 @@
 <div id="s-etiquetas-menu" class="scr off">
   <div class="hdr"><div><div class="hdr-brand">Folhados d'Ouro</div><div class="hdr-title">Etiquetas</div></div><button class="link-btn" onclick="voltarTela()">← Voltar</button></div>
   <div class="pos-scroll">
-    <div class="modulo ativo" onclick="entrarEtiquetasCaixas()"><div class="modulo-icon">📦</div><div class="modulo-info"><div class="modulo-nome">Caixas de produção</div><div class="modulo-desc">Produto, quantidade e validade</div></div></div>
-    <div class="modulo ativo" onclick="abrirOutrasEtiquetas()"><div class="modulo-icon">🏷</div><div class="modulo-info"><div class="modulo-nome">Outras etiquetas</div><div class="modulo-desc">Modelos prontos e personalizados</div></div></div>
-    <div class="modulo ativo" onclick="abrirMenuHistoricoEtiquetas()"><div class="modulo-icon">📋</div><div class="modulo-info"><div class="modulo-nome">Histórico</div><div class="modulo-desc">Consultar e reimprimir</div></div></div>
-    <div class="modulo ativo" onclick="abrirImpressoraEtiquetas()"><div class="modulo-icon">🖨</div><div class="modulo-info"><div class="modulo-nome">Impressora</div><div class="modulo-desc">Configurações e teste</div></div></div>
+    <button type="button" class="modulo ativo" onclick="entrarEtiquetasCaixas()"><span class="modulo-icon">📦</span><span class="modulo-info"><span class="modulo-nome">Caixas de produção</span><span class="modulo-desc">Produto, quantidade e validade</span></span></button>
+    <button type="button" class="modulo ativo" onclick="abrirOutrasEtiquetas()"><span class="modulo-icon">🏷</span><span class="modulo-info"><span class="modulo-nome">Outras etiquetas</span><span class="modulo-desc">Modelos prontos e personalizados</span></span></button>
+    <button type="button" class="modulo ativo" onclick="abrirMenuHistoricoEtiquetas()"><span class="modulo-icon">📋</span><span class="modulo-info"><span class="modulo-nome">Histórico</span><span class="modulo-desc">Consultar e reimprimir</span></span></button>
+    <button type="button" class="modulo ativo" onclick="abrirImpressoraEtiquetas()"><span class="modulo-icon">🖨</span><span class="modulo-info"><span class="modulo-nome">Impressora</span><span class="modulo-desc">Configurações e teste</span></span></button>
   </div>
 </div>
 <div id="s-etiquetas-historico" class="scr off">
@@ -2015,7 +2024,7 @@
 <div id="s-fluxo" class="scr off">
   <div class="hdr ux-compact"><div><div class="hdr-brand">Folhados d'Ouro</div><div class="hdr-title">Fluxo da produção</div></div></div>
   <div class="fluxo-tabs" id="fluxo-filtros"><button class="btn-sec" data-fluxo-filtro="painel" onclick="fluxoFiltrar('painel')">Agora</button><button class="btn-sec" data-fluxo-filtro="laminacoes" onclick="fluxoFiltrar('laminacoes')">Massas laminadas</button><button class="btn-sec" data-fluxo-filtro="fatias" onclick="fluxoFiltrar('fatias')">Fatias cortadas</button><button class="btn-sec" data-fluxo-filtro="formas" onclick="fluxoFiltrar('formas')">Formas</button></div>
-  <div class="pos-scroll"><div id="fluxo-busca-campo" class="ux-hidden"><label for="fluxo-busca">Buscar número, produto ou receita</label><input class="inp" id="fluxo-busca" type="search" oninput="fluxoBuscar(this.value)"></div><div id="fluxo-lista"></div></div>
+  <div class="pos-scroll"><div id="fluxo-busca-campo"><label for="fluxo-busca" id="fluxo-busca-rotulo">Buscar em todas as etapas</label><input class="inp" id="fluxo-busca" type="search" oninput="fluxoBuscar(this.value)"></div><div id="fluxo-lista"></div></div>
 </div>
 <div id="s-rastreio" class="scr off">
   <div class="hdr ux-compact"><div><div class="hdr-brand">Origens · junções · divisões</div><div class="hdr-title">Rastrear produção</div></div></div>
@@ -3266,7 +3275,7 @@ function carregarConfig(){
 }
 function exportarBackup(){
   const chaves=['fdo_lotes','fdo_laminacoes','fdo_partidas','fdo_formas','fdo_lote_seq','fdo_operadores','fdo_farinha_lotes_atuais','fdo_sess','fdo_bat_run','fdo_sync_outbox_v25','fdo_estoque_movimentos','fdo_estoque_contagens','fdo_estoque_configuracoes','fdo_receitas_observacoes','fdo_receitas_definitivas','fdo_receitas_auditoria','fdo_estoque_outbox_v26','fdo_estoque_inicio_ts_v26','fdo_baldes_pendentes_v2661','fdo_ultimo_armario_v267','fdo_etiquetas_caixas_v2610','fdo_etq_outras_modelos','fdo_etq_outras_historico'];
-  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.11.0',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
+  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.11.1',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
   chaves.forEach(k=>{ const raw=localStorage.getItem(k); if(raw!==null){ try{dados.dados[k]=JSON.parse(raw);}catch{dados.dados[k]=raw;} } });
   const blob=new Blob([JSON.stringify(dados,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
@@ -4764,15 +4773,15 @@ async function confirmarMovimentoFormas(){
 }
 
 // Consulta derivada dos vínculos existentes: não cria massas/fatias fictícias.
-function fluxoDados(){return {baldes:LS.g('fdo_lotes',[]).filter(x=>x&&!x._deleted),laminacoes:LS.g('fdo_laminacoes',[]).filter(x=>x&&!x._deleted),fatias:posPartidas(),formas:posFormas()};}
+function fluxoDados(){const laminacoes=LS.g('fdo_laminacoes',[]);return {laminacoesParaSaldo:laminacoes,baldes:LS.g('fdo_lotes',[]).filter(x=>x&&!x._deleted),laminacoes:laminacoes.filter(x=>x&&!x._deleted),fatias:posPartidas(),formas:posFormas()};}
 function fluxoRegistro(tipo,id,d){return (d[tipo]||[]).find(x=>x.id===id)||null;}
 function fluxoNome(tipo,x){return {baldes:'Balde #'+x.num,laminacoes:(x.modeloFisico==='duas_massas_v1'?'Massa laminada ':'Laminação · registro anterior ')+(x.nome||'—'),fatias:'Fatias '+(x.nome||'—'),formas:'Forma '+(x.nome||'—')}[tipo]||'';}
-function fluxoStatus(tipo,x){
+function fluxoStatus(tipo,x,d){
   if(tipo==='formas')return fluxoEstadoTexto(x);
-  if(tipo==='fatias')return posEstadoTexto(x)+' · '+posSaldo(x)+' de '+x.qtd+' unidades disponíveis';
-  if(tipo==='laminacoes')return corteConcluido(x)?'Corte concluído':posPartidasDaLam(x.id).length?'Corte parcial · ainda pode gerar fatias':'Aguardando laminação final / corte';
+  if(tipo==='fatias')return posEstadoTexto(x)+' · '+posSaldo(x,d&&d.formas)+' de '+x.qtd+' unidades disponíveis';
+  if(tipo==='laminacoes')return corteConcluido(x)?'Corte concluído':(d?d.fatias.some(p=>p.laminacaoId===x.id):posPartidasDaLam(x.id).length)?'Corte parcial · ainda pode gerar fatias':'Aguardando laminação final / corte';
   if(!loteAtivo(x))return 'Balde cancelado · histórico preservado';
-  const b=x.etapas&&x.etapas.batimento;if(b&&b.feito)return (Number(b.partes)||0)+' massas registradas · '+lotePartesDisp(x)+' disponíveis para laminar';
+  const b=x.etapas&&x.etapas.batimento;if(b&&b.feito)return (Number(b.partes)||0)+' massas registradas · '+lotePartesDisp(x,d&&d.laminacoesParaSaldo)+' disponíveis para laminar';
   return x.etapas&&x.etapas.porcionamento_liquidos&&x.etapas.porcionamento_liquidos.feito?'Aguardando batimento':'Porcionamento / aguardando líquidos';
 }
 function fluxoLink(tipo,id,texto){return '<button class="fluxo-link" data-fluxo-tipo="'+_escHtml(tipo)+'" data-fluxo-id="'+_escHtml(id)+'" onclick="abrirRastreio(this.dataset.fluxoTipo,this.dataset.fluxoId)">'+_escHtml(texto)+' →</button>';}
@@ -4791,9 +4800,9 @@ function fluxoFilhos(tipo,x,d){
 function fluxoOrigemHtml(tipo,x,d,nivel){
   if(nivel>3)return '';const ps=fluxoPais(tipo,x,d);return ps.map(p=>{const obj=fluxoRegistro(p.tipo,p.id,d);return '<div class="fluxo-chain">'+fluxoLink(p.tipo,p.id,p.rotulo)+(obj?fluxoOrigemHtml(p.tipo,obj,d,nivel+1):'<div class="ux-muted">Registro de origem não disponível neste aparelho. Vínculo preservado.</div>')+'</div>';}).join('');
 }
-function fluxoAcao(tipo,x){
+function fluxoAcao(tipo,x,d){
   if(tipo==='laminacoes'&&!corteConcluido(x)&&OP.pode('laminacao'))return {fn:'corte',label:'Continuar corte desta massa'};
-  if(tipo==='fatias'&&posSaldo(x)>0&&OP.pode('modelagem'))return {fn:'modelagem',label:'Continuar em Frio e Modelagem'};
+  if(tipo==='fatias'&&posSaldo(x,d&&d.formas)>0&&OP.pode('modelagem'))return {fn:'modelagem',label:'Continuar em Frio e Modelagem'};
   if(tipo==='formas'){
     const e=fluxoEstadoForma(x);
     if(e==='pronta_fermentar'&&OP.pode('fermentacao'))return {fn:'fermentar',label:'Colocar esta forma no armário'};
@@ -4803,7 +4812,7 @@ function fluxoAcao(tipo,x){
   }
   return null;
 }
-function fluxoAcaoHtml(tipo,x){const a=fluxoAcao(tipo,x);return a?'<button class="btn-main" data-fluxo-tipo="'+tipo+'" data-fluxo-id="'+_escHtml(x.id)+'" onclick="fluxoContinuar(this.dataset.fluxoTipo,this.dataset.fluxoId)">'+_escHtml(a.label)+'</button>':'';}
+function fluxoAcaoHtml(tipo,x,d){const a=fluxoAcao(tipo,x,d);return a?'<button class="btn-main" data-fluxo-tipo="'+tipo+'" data-fluxo-id="'+_escHtml(x.id)+'" onclick="fluxoContinuar(this.dataset.fluxoTipo,this.dataset.fluxoId)">'+_escHtml(a.label)+'</button>':'';}
 function fluxoContinuar(tipo,id){
   const x=fluxoRegistro(tipo,id,fluxoDados());if(!x)return;const a=fluxoAcao(tipo,x);if(!a)return;
   if(a.fn==='corte')abrirCorteLaminacao(id);
@@ -4813,24 +4822,30 @@ function fluxoContinuar(tipo,id){
   if(a.fn==='assar')abrirRevisaoFormas('assamentoInicio',[id]);
   if(a.fn==='concluir')abrirRevisaoFormas('assamentoFim',[id]);
 }
-function abrirFluxo(filtro){if(!OP.pode('historico'))return;st.fluxoFiltro=['laminacoes','fatias','formas'].includes(filtro)?filtro:'painel';st.fluxoBusca='';st.fluxoLimite=60;document.getElementById('fluxo-busca').value='';ir('fluxo');}
-function fluxoFiltrar(filtro){st.fluxoFiltro=['laminacoes','fatias','formas'].includes(filtro)?filtro:'painel';st.fluxoBusca='';st.fluxoLimite=60;document.getElementById('fluxo-busca').value='';renderFluxo();}
+function abrirFluxo(filtro){if(!OP.pode('historico'))return;st.fluxoEstadoFiltro=null;st.fluxoFiltro=['laminacoes','fatias','formas'].includes(filtro)?filtro:'painel';st.fluxoBusca='';st.fluxoLimite=60;document.getElementById('fluxo-busca').value='';ir('fluxo');}
+function fluxoFiltrar(filtro,estadoForma){st.fluxoEstadoFiltro=estadoForma||null;st.fluxoFiltro=['laminacoes','fatias','formas'].includes(filtro)?filtro:'painel';st.fluxoBusca='';st.fluxoLimite=60;document.getElementById('fluxo-busca').value='';renderFluxo();}
 function fluxoBuscar(v){st.fluxoBusca=v;st.fluxoLimite=60;renderFluxo();}
 function fluxoMais(){st.fluxoLimite=(st.fluxoLimite||60)+60;renderFluxo();}
 function fluxoPainel(d){
   const ativos=d.baldes.filter(loteAtivo),cortaveis=d.laminacoes.filter(l=>!corteConcluido(l));
   const noFrio=d.fatias.filter(p=>['cortada','freezer_rapido','freezer_conservador'].includes(p.situacao)),modelar=d.fatias.filter(p=>['descongelando','modelagem'].includes(p.situacao));
+  const formasPorEstado={};
+  for(const forma of d.formas){
+    const estado=fluxoEstadoForma(forma);
+    (formasPorEstado[estado]||(formasPorEstado[estado]=[])).push(forma);
+  }
+  const formas=estado=>formasPorEstado[estado]||[];
   const linhas=[
     ['Baldes em preparo',ativos.filter(l=>!(l.etapas&&l.etapas.batimento&&l.etapas.batimento.feito)).length+' baldes','Secos → líquidos → batimento.','baldes'],
-    ['Massas disponíveis',ativos.reduce((s,l)=>s+lotePartesDisp(l),0)+' massas','Partes registradas no batimento, ainda não usadas em laminação.','massas'],
+    ['Massas disponíveis',ativos.reduce((s,l)=>s+lotePartesDisp(l,d.laminacoesParaSaldo),0)+' massas','Partes registradas no batimento, ainda não usadas em laminação.','massas'],
     ['Massas laminadas para cortar',cortaveis.length+(cortaveis.length===1?' registro':' registros'),'Inclui cortes parciais; os registros antigos não são reinterpretados.','corte'],
-    ['Fatias no frio / aguardando destino',noFrio.reduce((s,p)=>s+posSaldo(p),0)+' unidades','Fatias ainda disponíveis, sem contar as já colocadas em formas.','frio'],
-    ['Descongelamento / modelagem',modelar.reduce((s,p)=>s+posSaldo(p),0)+' unidades','Disponíveis para acompanhar ou modelar.','modelagem'],
-    ['Formas prontas para fermentar',fluxoFormasEstado('pronta_fermentar').length+' formas','Croissants nas formas; ainda sem entrada registrada no armário.','fermentacao'],
-    ['Fermentando nos armários',fluxoFormasEstado('fermentando').length+' formas','Até 20 formas por armário; saída depende de confirmação real.','armarios'],
-    ['Aguardando assamento',fluxoFormasEstado('aguardando_assamento').length+' formas','Já retiradas dos armários.','forno'],
-    ['No forno',fluxoFormasEstado('assando').length+' formas','Assamento iniciado, ainda não concluído.','assando'],
-    ['Assamento concluído',fluxoFormasEstado('assada').length+' formas · '+fluxoFormasEstado('assada').reduce((s,f)=>s+f.totalUnidades,0)+' unidades','Total registrado; não significa produto embalado ou expedido.','concluidas']
+    ['Fatias no frio / aguardando destino',noFrio.reduce((s,p)=>s+posSaldo(p,d.formas),0)+' unidades','Fatias ainda disponíveis, sem contar as já colocadas em formas.','frio'],
+    ['Descongelamento / modelagem',modelar.reduce((s,p)=>s+posSaldo(p,d.formas),0)+' unidades','Disponíveis para acompanhar ou modelar.','modelagem'],
+    ['Formas prontas para fermentar',formas('pronta_fermentar').length+' formas','Croissants nas formas; ainda sem entrada registrada no armário.','fermentacao'],
+    ['Fermentando nos armários',formas('fermentando').length+' formas','Até 20 formas por armário; saída depende de confirmação real.','armarios'],
+    ['Aguardando assamento',formas('aguardando_assamento').length+' formas','Já retiradas dos armários.','forno'],
+    ['No forno',formas('assando').length+' formas','Assamento iniciado, ainda não concluído.','assando'],
+    ['Assamento concluído',formas('assada').length+' formas · '+formas('assada').reduce((s,f)=>s+f.totalUnidades,0)+' unidades','Total registrado; não significa produto embalado ou expedido.','concluidas']
   ];
   const alertas=d.formas.filter(f=>fluxoEstadoForma(f)==='conferir').length,legados=d.baldes.filter(l=>l.etapas&&l.etapas.fermentacao&&l.etapas.fermentacao.feito).length;
   return '<div class="ux-muted" style="margin:.1rem 0 .5rem">Toque na etapa para ver ou continuar.</div>'+(alertas?'<div class="fluxo-aviso">'+alertas+' formas com registros incompletos precisam de conferência.</div>':'')+'<div class="fluxo-painel-grid">'+linhas.map((v,i)=>'<button class="fluxo-painel-item" data-fluxo-fila="'+v[3]+'" onclick="fluxoAbrirFila(this.dataset.fluxoFila)"><span>'+v[0]+'</span><strong>'+v[1]+'</strong></button>').join('')+'</div><div class="ux-muted" style="margin-top:.5rem">Assamento concluído: total do histórico; não significa produto embalado ou expedido.</div><details class="ux-details"><summary>Como ler os saldos / registros anteriores</summary><div class="ux-muted">Cada etapa mostra seu próprio saldo, sem somar as mesmas unidades duas vezes.'+(legados?'<p>'+legados+' registros antigos de fermentação em baldes continuam no Histórico; não foram convertidos em formas.</p>':'')+linhas.map(v=>'<p><b>'+v[0]+':</b> '+v[2]+'</p>').join('')+'</div></details>';
@@ -4841,20 +4856,47 @@ function fluxoAbrirFila(fila){
   if(fila==='massas'){if(OP.pode('laminacao'))abrirPrimeiraLaminacao();else ir('history');return;}
   if(fila==='corte'){if(OP.pode('laminacao'))abrirLaminacaoFinal();else fluxoFiltrar('laminacoes');return;}
   if(fila==='frio'||fila==='modelagem'){if(OP.pode('modelagem')){st.posFiltro=fila;ir('modelagem');}else fluxoFiltrar('fatias');return;}
-  if(fila==='fermentacao'||fila==='armarios'){if(OP.pode('fermentacao')){abrirFermentacaoLotes();if(fila==='armarios')fermFiltrar('armarios');}else fluxoFiltrar('formas');return;}
-  if(fila==='forno'||fila==='assando'){if(OP.pode('forneamento')){entrarForneamento();if(fila==='assando')fornoFiltrar('assando');}else fluxoFiltrar('formas');return;}
-  fluxoFiltrar('formas');
+  if(fila==='fermentacao'||fila==='armarios'){if(OP.pode('fermentacao')){abrirFermentacaoLotes();if(fila==='armarios')fermFiltrar('armarios');}else fluxoFiltrar('formas',fila==='armarios'?'fermentando':'pronta_fermentar');return;}
+  if(fila==='forno'||fila==='assando'){if(OP.pode('forneamento')){entrarForneamento();if(fila==='assando')fornoFiltrar('assando');}else fluxoFiltrar('formas',fila==='assando'?'assando':'aguardando_assamento');return;}
+  fluxoFiltrar('formas','assada');
 }
 function fluxoCard(tipo,x,d){
-  const filhos=fluxoFilhos(tipo,x,d),pais=fluxoPais(tipo,x,d),meta=[x.produtoNome||x.receitaNome||'',posHora(x.criadoTs||x.dataTs)].filter(Boolean).join(' · ');
-  return '<div class="pos-card"><div class="pos-title">'+_escHtml(fluxoNome(tipo,x))+'</div><div class="ux-muted">'+_escHtml(meta)+'</div><span class="fluxo-estagio">'+_escHtml(fluxoStatus(tipo,x))+'</span><div class="ux-muted">'+_escHtml(pais.map(p=>p.rotulo).join(' + ')||'Origem registrada no balde')+'</div>'+(tipo==='laminacoes'?'<div class="ux-muted">'+_escHtml(filhos.map(c=>c.rotulo).join(' · ')||'Nenhuma fatia registrada ainda.')+'</div>':'')+'<div class="fluxo-card-acoes">'+fluxoLink(tipo,x.id,'Ver origens, junções e destinos')+fluxoAcaoHtml(tipo,x)+'</div></div>';
+  const filhos=tipo==='laminacoes'?fluxoFilhos(tipo,x,d):[],pais=fluxoPais(tipo,x,d),meta=[x.produtoNome||x.receitaNome||'',posHora(x.criadoTs||x.dataTs)].filter(Boolean).join(' · ');
+  return '<div class="pos-card"><div class="pos-title">'+_escHtml(fluxoNome(tipo,x))+'</div><div class="ux-muted">'+_escHtml(meta)+'</div><span class="fluxo-estagio">'+_escHtml(fluxoStatus(tipo,x,d))+'</span><div class="ux-muted">'+_escHtml(pais.map(p=>p.rotulo).join(' + ')||'Origem registrada no balde')+'</div>'+(tipo==='laminacoes'?'<div class="ux-muted">'+_escHtml(filhos.map(c=>c.rotulo).join(' · ')||'Nenhuma fatia registrada ainda.')+'</div>':'')+'<div class="fluxo-card-acoes">'+fluxoLink(tipo,x.id,'Ver origens, junções e destinos')+fluxoAcaoHtml(tipo,x,d)+'</div></div>';
+}
+function fluxoTextoBusca(valor){
+  return String(valor||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
 }
 function renderFluxo(){
-  const el=document.getElementById('fluxo-lista');if(!el)return;const tipo=st.fluxoFiltro||'painel',d=fluxoDados();
-  document.querySelectorAll('[data-fluxo-filtro]').forEach(b=>b.classList.toggle('sel',b.dataset.fluxoFiltro===tipo));document.getElementById('fluxo-busca-campo').classList.toggle('ux-hidden',tipo==='painel');
-  if(tipo==='painel'){el.innerHTML=fluxoPainel(d);return;}
-  const busca=String(st.fluxoBusca||'').trim().toLocaleLowerCase('pt-BR'),arr=(d[tipo]||[]).filter(x=>!busca||[fluxoNome(tipo,x),x.produtoNome||'',x.receitaNome||'',fluxoStatus(tipo,x),...fluxoPais(tipo,x,d).map(p=>p.rotulo)].join(' ').toLocaleLowerCase('pt-BR').includes(busca)).sort((a,b)=>(Number(b.criadoTs||b.dataTs)||0)-(Number(a.criadoTs||a.dataTs)||0)),limite=st.fluxoLimite||60;
-  el.innerHTML=arr.length?'<div class="ux-muted">'+arr.length+' registros encontrados</div>'+arr.slice(0,limite).map(x=>fluxoCard(tipo,x,d)).join('')+(arr.length>limite?'<button class="btn-main" onclick="fluxoMais()">Mostrar mais registros</button>':''):'<div class="pos-empty">Nenhum registro encontrado.</div>';
+  const el=document.getElementById('fluxo-lista'),filtro=st.fluxoFiltro||'painel',d=fluxoDados();
+  document.querySelectorAll('[data-fluxo-filtro]').forEach(b=>{
+    const ativo=b.dataset.fluxoFiltro===filtro;
+    b.classList.toggle('sel',ativo);
+    b.setAttribute('aria-pressed',String(ativo));
+  });
+  const geral=filtro==='painel',busca=fluxoTextoBusca(st.fluxoBusca);
+  document.getElementById('fluxo-busca-rotulo').textContent=geral?'Buscar em todas as etapas':'Buscar nesta lista';
+  if(geral&&!busca){el.innerHTML=fluxoPainel(d);return;}
+  const resultados=[];
+  for(const tipo of geral?['baldes','laminacoes','fatias','formas']:[filtro]){
+    for(const x of d[tipo]){
+      if(tipo==='formas'&&st.fluxoEstadoFiltro&&fluxoEstadoForma(x)!==st.fluxoEstadoFiltro)continue;
+      if(busca){
+        const campos=[fluxoNome(tipo,x),x.produtoNome,x.receitaNome,x.rotulo,...fluxoPais(tipo,x,d).map(p=>p.rotulo)];
+        if(!fluxoTextoBusca(campos.join(' ')).includes(busca)&&!fluxoTextoBusca(fluxoStatus(tipo,x,d)).includes(busca))continue;
+      }
+      resultados.push({tipo,x});
+    }
+  }
+  const tempo=r=>Number(r.x.criadoTs||r.x.dataTs)||0;
+  resultados.sort((a,b)=>tempo(b)-tempo(a));
+  const limite=st.fluxoLimite||60;
+  const etapas={assada:'Assamento concluído',assando:'No forno',aguardando_assamento:'Aguardando assamento',fermentando:'Fermentando nos armários',pronta_fermentar:'Formas prontas para fermentar'};
+  const aviso=st.fluxoEstadoFiltro?'<div class="pos-summary">'+etapas[st.fluxoEstadoFiltro]+' <button class="fluxo-link" onclick="fluxoFiltrar(&quot;formas&quot;)">Ver todas as formas</button></div>':'';
+  el.innerHTML=aviso+(resultados.length?'<div class="ux-muted" role="status">'+resultados.length+(resultados.length===1?' registro encontrado':' registros encontrados')+'</div>'+
+    resultados.slice(0,limite).map(r=>fluxoCard(r.tipo,r.x,d)).join('')+
+    (resultados.length>limite?'<button class="btn-main" onclick="fluxoMais()">Mostrar mais registros</button>':''):
+    '<div class="pos-empty" role="status">'+(busca?'Nenhum resultado. Experimente o número do balde, o produto ou a receita.':'Nenhum registro nesta etapa.')+'</div>');
 }
 function abrirRastreio(tipo,id){if(!OP.pode('historico'))return;if(uxTelaAtual()==='rastreio'&&st.rastro&&(st.rastro.tipo!==tipo||st.rastro.id!==id)){st.rastroPilha=st.rastroPilha||[];st.rastroPilha.push({...st.rastro});if(st.rastroPilha.length>30)st.rastroPilha.shift();}else if(uxTelaAtual()!=='rastreio')st.rastroPilha=[];st.rastro={tipo,id};ir('rastreio');}
 function renderRastreio(){
@@ -4872,7 +4914,7 @@ function renderRastreio(){
     if(a)tempo+='<div class="ux-muted">Fermentação: '+_escHtml(fluxoDuracao(a.emTs,s&&s.emTs))+(s?' registrada':' em andamento')+'</div>';
     if(i)tempo+='<div class="ux-muted">Assamento: '+_escHtml(fluxoDuracao(i.emTs,t&&t.emTs))+(t?' registrado':' em andamento')+'</div>';
   }
-  el.innerHTML='<div class="pos-card"><div class="pos-title">'+_escHtml(fluxoNome(tipo,x))+'</div><div class="ux-muted">'+_escHtml(x.produtoNome||x.receitaNome||'')+'</div><span class="fluxo-estagio">'+_escHtml(fluxoStatus(tipo,x))+'</span>'+tempo+'<div class="fluxo-card-acoes">'+fluxoAcaoHtml(tipo,x)+'</div></div>'+
+  el.innerHTML='<div class="pos-card"><div class="pos-title">'+_escHtml(fluxoNome(tipo,x))+'</div><div class="ux-muted">'+_escHtml(x.produtoNome||x.receitaNome||'')+'</div><span class="fluxo-estagio">'+_escHtml(fluxoStatus(tipo,x,d))+'</span>'+tempo+'<div class="fluxo-card-acoes">'+fluxoAcaoHtml(tipo,x,d)+'</div></div>'+
     '<div class="pos-card"><div class="pos-title">De onde veio'+(ps.length>1?' · junção':'')+'</div>'+(ps.length?fluxoOrigemHtml(tipo,x,d,0):'<div class="ux-muted">'+(tipo==='baldes'?'Origem: ingredientes e receita do balde.':'Origem não informada neste registro antigo.')+'</div>')+'</div>'+
     '<div class="pos-card"><div class="pos-title">O que gerou'+(filhos.length>1?' · desmembramento':'')+'</div>'+(filhos.length?filhos.map(c=>fluxoLink(c.tipo,c.id,c.rotulo)).join(''):'<div class="ux-muted">'+(tipo==='formas'?'A mesma forma acompanha fermentação e assamento. Embalagem e expedição ainda não registradas neste módulo.':'Nenhum destino registrado ainda.')+'</div>')+'</div>'+
     '<div class="pos-card"><div class="pos-title">Etapas registradas</div>'+eventos.map(e=>'<div class="fluxo-chain"><b>'+_escHtml(e.rotulo)+'</b><div class="ux-muted">'+_escHtml(posHora(e.emTs))+(e.op?' · '+_escHtml(e.op):'')+(e.armario?' · Armário '+e.armario:'')+(e.tempMin!=null?' · mínima '+_escHtml(e.tempMin)+'°C':'')+(e.tempMax!=null?' · máxima '+_escHtml(e.tempMax)+'°C':'')+'</div></div>').join('')+'</div>';
@@ -5949,8 +5991,8 @@ function renderHistBatimentos(){
 // MESMA data da massa (dia do batimento) + MESMA fermentação. Gera a
 // nomenclatura DD/MM · N e baixa as partes do estoque de cada lote.
 // ════════════════════════════════════════════════════════════
-function lotePartesUsadas(l){if(!l||!l.id)return 0;return LS.g('fdo_laminacoes',[]).reduce((s,x)=>s+(x&&Array.isArray(x.composicao)?x.composicao.reduce((a,c)=>a+(c.loteId===l.id?(Number(c.partes)||0):0),0):0),0);}
-function lotePartesDisp(l){const b=(l&&l.etapas&&l.etapas.batimento)||null;if(!b||!b.feito)return 0;return Math.max(0,(Number(b.partes)||0)-lotePartesUsadas(l));}
+function lotePartesUsadas(l,laminacoes){if(!l||!l.id)return 0;return (laminacoes||LS.g('fdo_laminacoes',[])).reduce((s,x)=>s+(x&&Array.isArray(x.composicao)?x.composicao.reduce((a,c)=>a+(c.loteId===l.id?(Number(c.partes)||0):0),0):0),0);}
+function lotePartesDisp(l,laminacoes){const b=(l&&l.etapas&&l.etapas.batimento)||null;if(!b||!b.feito)return 0;return Math.max(0,(Number(b.partes)||0)-lotePartesUsadas(l,laminacoes));}
 function lotesComPartes(){ return LS.g('fdo_lotes',[]).filter(l=>loteAtivo(l)&&lotePartesDisp(l)>0); }
 function dataCurta(ts){ const d=new Date(ts); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}); }
 // Próxima sequência do dia para a nomenclatura DD/MM · N
@@ -6119,8 +6161,8 @@ function posProduto(id){return POS_PRODUTOS.find(x=>x.id===id)||null;}
 function posPartidas(){return LS.g('fdo_partidas',[]).filter(x=>x&&!x._deleted);}
 function posFormas(){return LS.g('fdo_formas',[]).filter(x=>x&&!x._deleted);}
 function posPartidasDaLam(id){return posPartidas().filter(p=>p.laminacaoId===id);}
-function posUnidadesUsadas(partidaId){return posFormas().reduce((s,f)=>s+(Array.isArray(f.composicao)?f.composicao.reduce((a,c)=>a+(c.partidaId===partidaId?(Number(c.unidades)||0):0),0):0),0);}
-function posSaldo(p){return Math.max(0,(Number(p&&p.qtd)||0)-posUnidadesUsadas(p&&p.id));}
+function posUnidadesUsadas(partidaId,formas){return (formas||posFormas()).reduce((s,f)=>s+(Array.isArray(f.composicao)?f.composicao.reduce((a,c)=>a+(c.partidaId===partidaId?(Number(c.unidades)||0):0),0):0),0);}
+function posSaldo(p,formas){return Math.max(0,(Number(p&&p.qtd)||0)-posUnidadesUsadas(p&&p.id,formas));}
 function posDia(ts){return dataCurta(Number(ts)||Date.now());}
 function posHora(ts){return ts?new Date(Number(ts)).toLocaleString('pt-BR'):'—';}
 function posEstadoTexto(p){return {cortada:'Cortada · aguardando destino',freezer_rapido:'Freezer rápido',freezer_conservador:'Freezer conservador · -15°C',descongelando:'Descongelando na geladeira',modelagem:'Em modelagem',consumida:'Todas as fatias modeladas'}[p&&p.situacao]||'Fatias registradas';}
@@ -6276,7 +6318,10 @@ function voltarTela(){
   if(atual==='batimento'){batSair('batimento-lotes');return;}
   if(atual==='etiqueta'){fecharEtiqueta();return;}
   if(atual==='etiquetas-outras'&&outEmEdicao){outrasCancelarEdicao();return;}
-  if(atual==='etiquetas-caixas-hist'||atual==='etiquetas-outras'||atual==='etiquetas-caixas'||atual==='etiquetas-impressora'||atual==='etiquetas-historico'){abrirMenuEtiquetas();return;}
+  if(atual.startsWith('etiquetas-')&&atual!=='etiquetas-menu'){
+    const anterior=UX_NAV.pilha[UX_NAV.pilha.length-1];
+    if(!anterior||!anterior.startsWith('etiquetas-')){abrirMenuEtiquetas();return;}
+  }
   if(atual==='etiquetas-menu'){ir('start');return;}
   if(atual==='calc'){calcVoltar();return;}
   if(atual==='receita-edit'){voltarEditorReceita();return;}
