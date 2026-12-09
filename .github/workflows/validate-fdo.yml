@@ -45,6 +45,8 @@ jobs:
         run: node tools/test_v26_8.js
       - name: Testar emissão e reimpressão de caixas
         run: node tools/test_etiquetas_caixas_v2610.js
+      - name: Testar marcações e gerência do Ponto
+        run: node tools/test_ponto_piloto.js
       - name: Smoke de boot offline em navegador v26.6
         run: python3 tools/smoke_v26_6.py
 
@@ -94,6 +96,10 @@ jobs:
         env:
           FDO_TEST_ARTIFACT_DIR: /tmp/fdo-usabilidade-tests/outras-etiquetas
         run: python tools/test_outras_etiquetas_v26103.py
+      - name: Testar Ponto offline e sincronização no navegador
+        env:
+          FDO_TEST_ARTIFACT_DIR: /tmp/fdo-usabilidade-tests/ponto
+        run: python tools/smoke_ponto_v26_9.py
       - name: Guardar evidências e telas de teste
         if: always()
         uses: actions/upload-artifact@v4
@@ -116,4 +122,4 @@ jobs:
       - name: Instalar ferramentas de teste das Rules
         run: npm install --no-save --no-package-lock @firebase/rules-unit-testing firebase firebase-tools
       - name: Testar Realtime Database Rules no Emulator Suite
-        run: npx firebase emulators:exec --only database --project demo-fdo-rules "node tools/test_database_rules_v26_6.js && node tools/test_fluxo_emulator_v26_7.js"
+        run: npx firebase emulators:exec --only database --project demo-fdo-rules "node tools/test_database_rules_v26_6.js && node tools/test_fluxo_emulator_v26_7.js && node tools/test_ponto_rules.js"
