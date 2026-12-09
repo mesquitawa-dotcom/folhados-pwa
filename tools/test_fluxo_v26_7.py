@@ -74,6 +74,41 @@ try:
   browser=pw.chromium.launch(executable_path=executable,headless=True,args=['--no-sandbox','--disable-dev-shm-usage'],timeout=15000)
   p=new_page(browser)
   check('Boot e permissão de Forneamento',js(p,"uxTelaAtual()==='start'&&OP.pode('forneamento')"))
+  for w,h,font in [(320,568,22),(360,640,22),(360,720,22),(390,844,22),(320,640,30),(320,640,36),(640,360,22)]:
+   p.set_viewport_size({'width':w,'height':h})
+   p.evaluate("(size)=>document.documentElement.style.fontSize=size+'px'",font)
+   geometria=p.locator('#s-start').evaluate("""inicio=>{
+    const controles=[...inicio.querySelectorAll('button,a')];
+    const falhas=controles.filter(el=>{
+     const r=el.getBoundingClientRect();
+     const centro=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+     return r.top<0 || r.left<0 || r.right>innerWidth+1 || r.bottom>innerHeight+1
+      || r.height<44 || r.width<44 || !el.contains(centro) || el.scrollWidth>el.clientWidth+1;
+    }).map(el=>el.textContent.trim());
+    return {total:controles.length, falhas, rolagem:inicio.scrollTop,
+     etapas:inicio.querySelectorAll('#menu-producao button').length,
+     ferramentas:inicio.querySelectorAll('.inicio-atalhos button').length};
+   }""")
+   check(f'Seis etapas, seis ferramentas, Ponto e operador visíveis em {w}×{h}, fonte {font}',
+         geometria=={'total':14,'falhas':[],'rolagem':0,'etapas':6,'ferramentas':6},geometria)
+   if (w,h,font)==(360,720,22):
+    p.screenshot(path=str(OUT/'00-inicio-atalhos.png'))
+  inicio=p.locator('#s-start')
+  for nome,destino in [('Ver fluxo','fluxo'),('Estoque','estoque'),('Etiquetas','etiquetas-menu'),
+                       ('Calculadora','calc'),('Histórico','historico-menu'),('Configurações','pin')]:
+   inicio.get_by_role('button',name=nome,exact=True).click()
+   check(f'{nome} abre com um toque',js(p,"uxTelaAtual()")==destino)
+   js(p,"calcVoltar()" if destino=='calc' else "ir('start')")
+  operadores=js(p,"OP.lista()")
+  js(p,"""()=>{const ops=OP.lista();ops[0].perms.historico=false;
+   LS.s('fdo_operadores',ops);aplicarPermsStart()}""")
+  check('Permissão de histórico oculta Ver fluxo e Histórico',
+        inicio.get_by_role('button',name='Ver fluxo',exact=True).count()==0 and
+        inicio.get_by_role('button',name='Histórico',exact=True).count()==0 and
+        inicio.get_by_role('button',name='Estoque',exact=True).is_visible())
+  p.evaluate("ops=>{LS.s('fdo_operadores',ops);aplicarPermsStart()}",operadores)
+  p.set_viewport_size({'width':390,'height':844})
+  p.evaluate("document.documentElement.style.fontSize=''")
   if args.baseline:
    before=new_page(browser,Path(args.baseline).read_text())
    cfg="JSON.stringify({receitas:RECEITAS,fermento:TEMP_FERMENTO,opcoes:OPCOES_FERMENTO,produtos:POS_PRODUTOS})"

@@ -1,6 +1,6 @@
 // Folhados d'Ouro — Service Worker
 // Versão do cache: incrementada a TODA entrega.
-const CACHE='fdo-v26-12-0';
+const CACHE='fdo-v26-12-1';
 const ASSETS=[
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS=[
   './ponto-manifest.json',
   './ponto.js',
   './manifest.json',
+  './icones-inicio.png',
   './icon-192.png',
   './icon-512.png',
   './vendor/firebase-app-compat.js',
