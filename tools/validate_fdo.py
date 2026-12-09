@@ -12,12 +12,12 @@ def fail(msg): errors.append(msg)
 
 # v26.6 — pós-laminação + preservação v26.5
 for marker in (
-    'atualização v26.11.0','NOVIDADES v26.6:','fdo_partidas','fdo_formas','function abrirCorteLaminacao','function montarForma',
+    'atualização v26.11.1','NOVIDADES v26.6:','fdo_partidas','fdo_formas','function abrirCorteLaminacao','function montarForma',
     'NOVIDADES v26.5:','vendor/firebase-app-check-compat.js',
     "const APP_CHECK_SITE_KEY='6LcPFJ8tAAAAAFk2yg6aQ5Qi0NNMERW220URnH2A'",'const APP_CHECK={',
     'new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY)',
     "APP_CHECK.init();FB.db=firebase.database()",'id="appcheck-info"',
-    "versao:'26.11.0'"
+    "versao:'26.11.1'"
 ):
     if marker not in html: fail('v26.5 sem marcador: '+marker)
 if not (ROOT/'vendor/firebase-app-check-compat.js').exists(): fail('Firebase App Check local ausente')
@@ -128,7 +128,7 @@ try:
 except Exception as e: fail('firebase.json inválido: '+str(e))
 
 # v25.1 — sincronização granular/transacional
-for marker in ("fdo_v25/lotes","fdo_v25/laminacoes","fdo_sync_outbox_v25","async function proxLoteNum()","await proxLoteNum()","async function proxLamSeqDia(ts)","function lotePartesUsadas(l)","Aparelho antigo detectado · conciliando","criarLaminacaoAtomica","fdo_v25/meta/lote_seq_reset","ack(k,id,sent)"):
+for marker in ("fdo_v25/lotes","fdo_v25/laminacoes","fdo_sync_outbox_v25","async function proxLoteNum()","await proxLoteNum()","async function proxLamSeqDia(ts)","function lotePartesUsadas(l,laminacoes)","Aparelho antigo detectado · conciliando","criarLaminacaoAtomica","fdo_v25/meta/lote_seq_reset","ack(k,id,sent)"):
     if marker not in html: fail('v25.1 sem marcador: '+marker)
 if "function proxLoteNum(){ const n=LS.g('fdo_lote_seq',0)+1" in html: fail('Numeração antiga ainda presente')
 if "versao:'25.0'" in html or "versao:'25.3'" in html: fail('Backup declara versão antiga')
@@ -217,6 +217,6 @@ console.log(JSON.stringify({padrao:__padrao,teste:__testeTotal}));
 if errors:
     print('\n'.join('ERRO: '+e for e in errors))
     raise SystemExit(1)
-print('VALIDAÇÃO FDO v26.11.0 OK')
+print('VALIDAÇÃO FDO v26.11.1 OK')
 print('Receitas padrão: R1=15464 R2=15690 R3=15544 R4=15564 R5=15714 g')
 print('Receita Teste de referência v25.3: 15448 g')
