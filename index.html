@@ -2,7 +2,9 @@
 <html lang="pt-BR">
 <head>
   <!-- ════════════════════════════════════════════════════════════
-       FOLHADOS D'OURO — atualização v26.12.0
+       FOLHADOS D'OURO — atualização v26.12.1
+       NOVIDADES v26.12.1:
+       • Seis etapas e seis ferramentas na tela inicial. Acesso direto ao Ponto e à troca de operador.
        NOVIDADES v26.12.0:
        • Acesso ao Ponto individual da fábrica.
        NOVIDADES v26.11.1:
@@ -920,7 +922,89 @@
 #s-rastreio .pos-title{font-size:1rem}
 #s-fermentacao-lotes .pos-scroll,#s-fermentacao .pos-scroll,#s-forneamento .pos-scroll,#s-fluxo .pos-scroll,#s-rastreio .pos-scroll{min-height:0;padding:.55rem .7rem 1rem;overscroll-behavior:contain}
 
-</style>
+    body{display:flex;flex-direction:column}
+    #s-start{position:relative;flex:1;min-height:0;width:100%;max-width:52rem;margin-inline:auto;container:inicio / inline-size;
+      overflow:auto;padding:8px 12px max(10px,env(safe-area-inset-bottom));gap:clamp(6px,1.2vh,12px)}
+    #s-start > *{flex-shrink:0}
+    .inicio-topo,.inicio-identidade{display:flex;align-items:center;gap:4px 10px}
+    .inicio-topo{justify-content:space-between;padding-bottom:4px;border-bottom:1px solid var(--brd)}
+    .inicio-identidade{flex-wrap:wrap;min-width:0}
+    .inicio-topo h1{font-size:1.15rem;color:var(--gl)}
+    #s-start button,.inicio-topo a{font:inherit;min-height:44px;cursor:pointer}
+    .inicio-topo a{display:flex;align-items:center;gap:6px;flex-shrink:0;padding:5px 12px;border:1px solid #62512e;
+      border-radius:9px;background:var(--bg3);color:var(--gl);font-size:.82rem;text-decoration:none}
+    #s-start .inicio-operador{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:4px 6px;text-align:left;overflow-wrap:anywhere;
+      border:0;background:transparent;color:var(--text);font-size:.76rem}
+    .inicio-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .inicio-paineis{display:flex;flex-direction:column;gap:clamp(8px,1.8vh,16px)}
+    #menu-producao{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #s-start #menu-producao button{min-height:64px;padding:8px 4px;border:1px solid var(--gold);border-radius:10px;background:var(--bg3);color:var(--gl);font-size:clamp(.76rem,6.2vw,.9rem);font-weight:bold;line-height:1.15;overflow-wrap:anywhere;text-wrap:balance}
+    .inicio-ferramentas{container: ferramentas / inline-size;min-width:0}
+    .inicio-ferramentas h2{display:flex;align-items:center;gap:10px;margin:0 0 6px;
+      font:600 .72rem/1.2 system-ui,sans-serif;color:#dbd2be}
+    .inicio-ferramentas h2::after{content:"";flex:1;border-top:1px solid #484032}
+    .inicio-atalhos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #s-start .inicio-atalhos button{display:flex;flex-direction:column;align-items:center;justify-content:center;
+      min-width:0;min-height:48px;gap:3px;padding:5px 4px;border:1px solid #696156;border-radius:9px;
+      background:#26231f;color:#f6efe2;font:600 .73rem/1.15 Arial,sans-serif;overflow-wrap:anywhere}
+    #s-start .inicio-atalhos .atalho-operacao{background:#182d36;border-color:#517581;color:#ecf8fa}
+    .atalho-icone{display:block;flex:none;width:21px;height:21px;
+      background:url("./icones-inicio.png") 0 center / 600% 100% no-repeat}
+    .icone-estoque{background-position-x:20%}
+    .icone-etiquetas{background-position-x:40%}
+    .icone-calculadora{background-position-x:60%}
+    .icone-historico{background-position-x:80%}
+    .icone-configuracoes{background-position-x:100%}
+    @container inicio (max-width:13.7rem){
+      .inicio-topo{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"titulo ponto" "operador operador";row-gap:0}
+      .inicio-identidade{display:contents}
+      .inicio-topo h1{grid-area:titulo}
+      .inicio-topo a{grid-area:ponto}
+      .inicio-operador{grid-area:operador;justify-self:start}
+    }
+    @container inicio (max-width:9rem){
+      #s-start #menu-producao button{padding:4px 1px}
+      .inicio-topo h1{font-size:1rem}
+      .inicio-topo a{padding-inline:8px;font-size:.74rem}
+    }
+    @container ferramentas (max-width:12rem){
+      .atalho-icone{display:none}
+      .inicio-atalhos{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+      #s-start .inicio-atalhos button{min-height:44px;padding:4px 2px;font-size:.68rem;font-weight:500}
+    }
+    @container ferramentas (min-width:12.01rem) and (max-width:14.99rem){
+      .inicio-atalhos{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+      #s-start .inicio-atalhos button{flex-direction:row;gap:5px;padding-inline:4px}
+      .atalho-icone{width:18px;height:18px}
+    }
+    @container ferramentas (min-width:15rem){
+      .inicio-atalhos{grid-template-columns:minmax(0,1fr) minmax(0,.83fr) minmax(0,1.17fr)}
+    }
+    @media (min-height:650px){
+      #s-start .inicio-atalhos button{min-height:clamp(58px,9vh,78px)}
+      #s-start #menu-producao button{min-height:clamp(64px,10vh,82px)}
+      .atalho-icone{width:24px;height:24px}
+    }
+    @media (orientation:portrait) and (max-width:849px){
+      #s-start.inicio-completo .inicio-paineis{flex:1 0 auto;max-height:38rem}
+      .inicio-completo #menu-producao{flex:3 0 auto}
+      .inicio-completo .inicio-ferramentas{flex:2 0 auto;display:flex;flex-direction:column}
+      .inicio-completo .inicio-atalhos{flex:1 0 auto}
+    }
+    @media (max-height:649px){
+      #s-start{padding-block:3px max(3px,env(safe-area-inset-bottom));gap:3px}
+      .inicio-topo{padding-bottom:2px}
+      .inicio-paineis,.inicio-atalhos{gap:6px}
+      .inicio-ferramentas h2{margin-bottom:4px}
+      #s-start .inicio-atalhos button{min-height:44px}
+    }
+    @media (min-width:850px), (min-width:640px) and (max-height:480px){
+      .inicio-paineis{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+    }
+    #s-start .sync-pill{margin:0;text-align:left;letter-spacing:0;padding:3px 8px}
+    #s-start .sync-pill.err{order:-1}
+    #s-start :focus-visible{outline:2px solid var(--gl);outline-offset:2px}
+  </style>
   <!-- Firebase Realtime Database (compat, namespaced) — SDK local, sem build -->
   <script src="vendor/firebase-app-compat.js"></script>
   <script src="vendor/firebase-app-check-compat.js"></script>
@@ -989,7 +1073,7 @@
   <div class="cfg-sep"></div>
   <div class="cfg-t" style="font-size:1rem">📱 Este aparelho</div>
   <div class="cfg-s" id="device-info" style="font-size:.68rem;line-height:1.45;word-break:break-all">Identificação Firebase: —</div>
-  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.12.0 · cache fdo-v26-12-0 · Firebase SDK local · App Check</div>
+  <div class="cfg-s" style="font-size:.68rem;line-height:1.45">Versão 26.12.1 · cache fdo-v26-12-1 · Firebase SDK local · App Check</div>
   <div class="cfg-s" id="appcheck-info" style="font-size:.68rem;line-height:1.45">App Check: verificando…</div>
   <div class="cfg-s" id="storage-info" style="font-size:.68rem;line-height:1.45">Armazenamento local: verificando…</div>
   <div class="cfg-sep"></div>
@@ -1037,78 +1121,37 @@
 </div>
 
 <div id="s-start" class="scr">
-  <div class="start-top">
-    <div class="start-icon">🥐</div>
-    <div class="start-brand">Folhados d'Ouro</div>
-    <div class="start-title">Produção</div>
-    <div class="start-sub">Selecione o módulo</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin:.9rem 0">
-      <a href="./ponto.html" style="display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.2rem;min-height:4.1rem;border-radius:.7rem;background:#2e2515;border:1px solid #c9973a;color:#f5d98b;text-decoration:none;font-weight:bold">⏱ PONTO<span style="font-size:.57rem;font-weight:normal">Novo módulo</span></a>
-      <a href="#menu-producao" style="display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.2rem;min-height:4.1rem;border-radius:.7rem;background:#2e2515;border:1px solid #c9973a;color:#f5d98b;text-decoration:none;font-weight:bold">🥐 PRODUÇÃO<span style="font-size:.57rem;font-weight:normal">Módulos atuais</span></a>
+  <header class="inicio-topo">
+    <div class="inicio-identidade">
+      <h1>Produção</h1>
+      <button type="button" id="op-bar" class="inicio-operador" style="display:none" onclick="trocarOperador()" title="Trocar operador">
+        <span id="op-bar-nome"></span> <span aria-hidden="true">▾</span><span class="inicio-sr"> · Trocar operador</span>
+      </button>
     </div>
-  </div>
-  <div class="op-bar" id="op-bar" style="display:none">
-    <div class="op-bar-av" id="op-bar-av">?</div>
-    <div class="op-bar-nome" id="op-bar-nome">—</div>
-    <button class="op-bar-trocar" onclick="trocarOperador()">Trocar</button>
-  </div>
-  <div class="sync-pill" id="sync-pill">Salvo neste aparelho</div>
-  <button class="fluxo-home" data-perm="historico" onclick="abrirFluxo()">Ver fluxo e estágios da produção →</button>
-  <div class="modulos-label" id="menu-producao">Módulos de Produção</div>
-  <div class="modulos">
-    <button type="button" class="modulo ativo" data-perm="porcionamento" onclick="entrarPorcionamento()">
-      <span class="modulo-icon">⚖️</span>
-      <span class="modulo-info">
-        <span class="modulo-nome">Porcionamento</span>
-        <span class="modulo-desc">Pesagem por voz · Receitas 1, 2 e 3</span>
-      </span>
-      <span class="modulo-badge badge-ativo">Ativo</span>
-    </button>
-    <button type="button" class="modulo ativo" data-perm="batimento" onclick="entrarBatimento()">
-      <span class="modulo-icon">🥣</span>
-      <span class="modulo-info"><span class="modulo-nome">Bater a Massa</span><span class="modulo-desc">Seleciona o balde porcionado e confirma variáveis</span></span>
-      <span class="modulo-badge badge-ativo">Ativo</span>
-    </button>
-    <button type="button" class="modulo ativo" data-perm="laminacao" onclick="entrarLaminacao()">
-      <span class="modulo-icon">📐</span>
-      <span class="modulo-info"><span class="modulo-nome">Laminação</span><span class="modulo-desc">Agrupa as partes batidas e forma o lote</span></span>
-      <span class="modulo-badge badge-ativo">Ativo</span>
-    </button>
-    <button type="button" class="modulo ativo" data-perm="estoque" onclick="entrarEstoque()">
-      <span class="modulo-icon">📦</span>
-      <span class="modulo-info"><span class="modulo-nome">Estoque</span><span class="modulo-desc">Entradas, consumo das receitas e conferência semanal</span></span>
-      <span class="modulo-badge badge-ativo">Ativo</span>
-    </button>
-    <button type="button" class="modulo ativo" data-perm="modelagem" onclick="entrarModelagem()">
-      <span class="modulo-icon">🥐</span>
-      <span class="modulo-info"><span class="modulo-nome">Frio e Modelagem</span><span class="modulo-desc">Congelamento, descongelamento e montagem em formas</span></span>
-      <span class="modulo-badge badge-ativo">Ativo</span>
-    </button>
-    <button type="button" class="modulo ativo" data-perm="fermentacao" onclick="entrarFermentacao()">
-      <span class="modulo-icon">🌡️</span>
-      <span class="modulo-info"><span class="modulo-nome">Fermentação</span><span class="modulo-desc">Formas com croissants nos armários · até 20 por armário</span></span>
-      <span class="modulo-badge badge-ativo">Ativo</span>
-    </button>
-    <button type="button" class="modulo ativo" data-perm="forneamento" onclick="entrarForneamento()">
-      <span class="modulo-icon">🔥</span>
-      <span class="modulo-info"><span class="modulo-nome">Forneamento</span><span class="modulo-desc">Entrada e conclusão do assamento das formas</span></span>
-      <span class="modulo-badge badge-ativo">Ativo</span>
-    </button>
-    <button type="button" class="modulo ativo" data-perm="etiquetas" onclick="abrirMenuEtiquetas()">
-      <span class="modulo-icon">🏷</span><span class="modulo-info"><span class="modulo-nome">Etiquetas</span><span class="modulo-desc">Caixas de produtos · histórico e reimpressão</span></span>
-      <span class="modulo-badge badge-ativo">Ativo</span>
-    </button>
-    <div class="modulo inativo">
-      <div class="modulo-icon">📦</div>
-      <div class="modulo-info"><div class="modulo-nome">Expedição</div><div class="modulo-desc">Controle de saída e rastreabilidade</div></div>
-      <div class="modulo-badge badge-breve">Em breve</div>
+    <a href="./ponto.html"><span aria-hidden="true">◷</span> Ponto</a>
+  </header>
+  <div class="inicio-paineis">
+    <div role="group" aria-label="Etapas da produção" id="menu-producao">
+      <button type="button" data-perm="porcionamento" onclick="entrarPorcionamento()">Porciona<wbr>mento</button>
+      <button type="button" data-perm="batimento" onclick="entrarBatimento()">Bater a Massa</button>
+      <button type="button" data-perm="laminacao" onclick="entrarLaminacao()">Laminação</button>
+      <button type="button" data-perm="modelagem" onclick="entrarModelagem()">Frio e Modelagem</button>
+      <button type="button" data-perm="fermentacao" onclick="entrarFermentacao()">Fermen<wbr>tação</button>
+      <button type="button" data-perm="forneamento" onclick="entrarForneamento()">Fornea<wbr>mento</button>
     </div>
+    <section class="inicio-ferramentas" aria-labelledby="inicio-titulo-ferramentas">
+      <h2 id="inicio-titulo-ferramentas">Ferramentas</h2>
+      <div class="inicio-atalhos">
+        <button type="button" class="atalho-operacao" data-perm="historico" onclick="abrirFluxo()"><span class="atalho-icone icone-fluxo" aria-hidden="true"></span><span>Ver fluxo</span></button>
+        <button type="button" class="atalho-operacao" data-perm="estoque" onclick="entrarEstoque()"><span class="atalho-icone icone-estoque" aria-hidden="true"></span><span>Estoque</span></button>
+        <button type="button" class="atalho-operacao" data-perm="etiquetas" onclick="abrirMenuEtiquetas()"><span class="atalho-icone icone-etiquetas" aria-hidden="true"></span><span>Etiquetas</span></button>
+        <button type="button" data-perm="calculadora" onclick="abrirCalc('start')"><span class="atalho-icone icone-calculadora" aria-hidden="true"></span><span>Calculadora</span></button>
+        <button type="button" data-perm="historico" onclick="ir('historico-menu')"><span class="atalho-icone icone-historico" aria-hidden="true"></span><span>Histórico</span></button>
+        <button type="button" onclick="entrarConfig()"><span class="atalho-icone icone-configuracoes" aria-hidden="true"></span><span>Configurações</span></button>
+      </div>
+    </section>
   </div>
-  <div class="start-footer">
-    <button class="link-btn" data-perm="calculadora" onclick="abrirCalc('start')">Calculadora</button>
-    <button class="link-btn" data-perm="historico" onclick="ir('historico-menu')">Histórico</button>
-    <button class="link-btn" onclick="entrarConfig()">Configurações</button>
-  </div>
+  <div class="sync-pill" id="sync-pill" role="status">Salvo neste aparelho</div>
 </div>
 
 <div id="s-porc-menu" class="scr off">
@@ -3281,7 +3324,7 @@ function carregarConfig(){
 }
 function exportarBackup(){
   const chaves=['fdo_lotes','fdo_laminacoes','fdo_partidas','fdo_formas','fdo_lote_seq','fdo_operadores','fdo_farinha_lotes_atuais','fdo_sess','fdo_bat_run','fdo_sync_outbox_v25','fdo_estoque_movimentos','fdo_estoque_contagens','fdo_estoque_configuracoes','fdo_receitas_observacoes','fdo_receitas_definitivas','fdo_receitas_auditoria','fdo_estoque_outbox_v26','fdo_estoque_inicio_ts_v26','fdo_baldes_pendentes_v2661','fdo_ultimo_armario_v267','fdo_etiquetas_caixas_v2610','fdo_etq_outras_modelos','fdo_etq_outras_historico'];
-  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.12.0',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
+  const dados={app:'Folhados d\'Ouro — Produção',versao:'26.12.1',exportadoEm:new Date().toISOString(),origem:'localStorage',dispositivo:(typeof DEVICE!=='undefined'?DEVICE.audit():null),dados:{}};
   chaves.forEach(k=>{ const raw=localStorage.getItem(k); if(raw!==null){ try{dados.dados[k]=JSON.parse(raw);}catch{dados.dados[k]=raw;} } });
   const blob=new Blob([JSON.stringify(dados,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
@@ -3434,27 +3477,28 @@ function exigeP(perm, fn){
   alert('Você não tem permissão para acessar este módulo.\n\nPeça ao administrador.');
 }
 
-// Atualiza a barrinha do operador atual na start (avatar + nome + Trocar)
+// Identifica o operador no botão de troca.
 function atualizarOpBar(){
   const bar=document.getElementById('op-bar'); if(!bar) return;
   const a=OP.atual();
   const semCad=OP.lista().length===0;
   if(semCad || !a){ bar.style.display='none'; return; }
   bar.style.display='';
-  const av=document.getElementById('op-bar-av');
   const nm=document.getElementById('op-bar-nome');
-  if(av){ av.textContent=(a.nome||'?').charAt(0).toUpperCase(); av.style.background=a.cor||'#c9973a'; }
   if(nm) nm.textContent=a.nome;
 }
 
 // Aplica permissões na tela inicial: oculta módulos/botões sem acesso
 function aplicarPermsStart(){
   const semCad=OP.lista().length===0;
-  document.querySelectorAll('#s-start [data-perm]').forEach(el=>{
-    const p=el.dataset.perm;
-    if(semCad){ el.style.display=''; return; }
-    el.style.display = OP.pode(p) ? '' : 'none';
+  const inicio=document.getElementById('s-start');
+  let completo=true;
+  inicio.querySelectorAll('[data-perm]').forEach(el=>{
+    const permitido=semCad || OP.pode(el.dataset.perm);
+    el.style.display=permitido ? '' : 'none';
+    if(!permitido) completo=false;
   });
+  inicio.classList.toggle('inicio-completo',completo);
   atualizarOpBar();
 }
 
@@ -7187,7 +7231,7 @@ const SYNC25={
     const m=(v&&typeof v==='object')?this.clone(v):{};this.raw[k]=this.clone(m);const local=this.map(LS.g(k,[]));if(!this.ready[k])Object.entries(local).forEach(([id,x])=>{m[id]=this.merge(k,m[id],x);if(!v||!v[id])this.queue(k,x)});const o=this.out();Object.entries(o[k]||{}).forEach(([id,x])=>m[id]=this.merge(k,m[id],x));
     FB.applying=true;this.local(k,this.arr(k,m));FB.applying=false;this.itemJson[k]={};Object.entries(m).forEach(([id,x])=>this.itemJson[k][id]=JSON.stringify(x));this.ready[k]=true;FB.repaint();this.mirror(k);this.flush();
   },
-  legacy(k,v){if(!Array.isArray(v))return;const json=JSON.stringify(v);if(this.mirrorJson[k]===json)return;let reassert=false;v.forEach(x=>{if(!x||!x.id)return;const id=this.key(x.id),r=this.raw[k]&&this.raw[k][id];if(r&&r._deleted){reassert=true;return}this.queue(k,this.merge(k,r,x))});if(this.ready[k])FB.status('pending','Aparelho antigo detectado · conciliando…');if(reassert)this.mirror(k);this.flush()},
+  legacy(k,v){if(!Array.isArray(v))return;const json=JSON.stringify(v);if(this.mirrorJson[k]===json)return;let reassert=false;v.forEach(x=>{if(!x||!x.id)return;const id=this.key(x.id),r=this.raw[k]&&this.raw[k][id];if(r&&r._deleted){reassert=true;return}this.queue(k,this.merge(k,r,x))});if(this.ready[k])FB.status('pending','Sincronizando dados…');if(reassert)this.mirror(k);this.flush()},
   mirror(k){if(!this.LEGACY.includes(k)||!FB.db||!navigator.onLine)return;clearTimeout(this.mirrorTimer[k]);this.mirrorTimer[k]=setTimeout(async()=>{const canon=this.map(LS.g(k,[])),raw=this.raw[k]||{};try{const r=await FB.db.ref(k).transaction(cur=>{const atual=this.map(Array.isArray(cur)?cur:[]),u={...canon};Object.entries(atual).forEach(([id,x])=>{if(raw[id]&&raw[id]._deleted)return;u[id]=this.merge(k,u[id],x)});let arr=this.arr(k,u);if(k==='fdo_lotes'&&typeof loteAtivo==='function')arr=arr.filter(l=>loteAtivo(l)&&receitaCompativelLegado(l));if(k==='fdo_laminacoes')arr=arr.filter(l=>!l.testeId&&(l.receita==='misto'||RECEITAS_PADRAO_IDS.includes(l.receita)));return arr},undefined,false);this.mirrorJson[k]=JSON.stringify(r.snapshot.val()||[])}catch(e){console.warn('[FB25] bridge',k,e)}},450)},
   async remove(k,id0){const id=this.key(id0),t={id:id0,_deleted:true,deletedTs:Date.now(),op:typeof getOp==='function'?getOp():''};this.queue(k,t);this.raw[k][id]=t;await this.flush()},
   async proxLoteNum(){const local=Number(LS.g('fdo_lote_seq',0))||0;if(!FB.db||!navigator.onLine){const n=local+1;this.local('fdo_lote_seq',n);FB.status('err','⚠ Número criado offline · sincronizar depois');return {num:n,origem:'offline'}}try{const r=await FB.db.ref('fdo_v25/meta/lote_seq').transaction(cur=>Math.max(Number(cur)||0,local)+1,undefined,false),n=Number(r.snapshot.val())||local+1;this.local('fdo_lote_seq',n);FB.db.ref('fdo_lote_seq').transaction(cur=>Math.max(Number(cur)||0,n),undefined,false).catch(()=>{});return {num:n,origem:'transacao'}}catch(e){const n=local+1;this.local('fdo_lote_seq',n);FB.status('err','⚠ Numeração local · nuvem pendente');return {num:n,origem:'offline'}}},
