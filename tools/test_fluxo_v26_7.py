@@ -74,6 +74,23 @@ try:
   browser=pw.chromium.launch(executable_path=executable,headless=True,args=['--no-sandbox','--disable-dev-shm-usage'],timeout=15000)
   p=new_page(browser)
   check('Boot e permissão de Forneamento',js(p,"uxTelaAtual()==='start'&&OP.pode('forneamento')"))
+  # Usar a faixa real do empacotador e conferir os botões sem rolar.
+  from build_homologacao import inject_banner
+  banner=inject_banner('<body></body>',title='index.html').removeprefix('<body>').removesuffix('</body>')
+  p.evaluate("(html)=>document.body.insertAdjacentHTML('afterbegin',html)",banner)
+  for w,h,font in [(320,568,22),(360,640,22),(390,844,22),(320,640,30)]:
+   p.set_viewport_size({'width':w,'height':h})
+   p.evaluate("(size)=>document.documentElement.style.fontSize=size+'px'",font)
+   rects=p.locator('#menu-producao button').evaluate_all("""buttons=>buttons.map(button=>{
+    const r=button.getBoundingClientRect();
+    return {bottom:r.bottom, top:r.top, width:r.width, height:r.height,
+      visible:button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+   })""")
+   check(f'Seis etapas sem rolar em {w}×{h}, fonte {font}, Forneamento até {rects[-1]["bottom"]:.0f}px',
+         len(rects)==6 and all(r['top']>=0 and r['bottom']<=h and r['height']>=44 and r['visible'] for r in rects),rects)
+  p.locator('[aria-label="Ambiente de homologação"]').evaluate('(el)=>el.remove()')
+  p.set_viewport_size({'width':390,'height':844})
+  p.evaluate("document.documentElement.style.fontSize=''")
   if args.baseline:
    before=new_page(browser,Path(args.baseline).read_text())
    cfg="JSON.stringify({receitas:RECEITAS,fermento:TEMP_FERMENTO,opcoes:OPCOES_FERMENTO,produtos:POS_PRODUTOS})"
