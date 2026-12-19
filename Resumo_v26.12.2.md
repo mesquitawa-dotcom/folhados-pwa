@@ -10,7 +10,9 @@ A quantidade continua editável na tela antes de imprimir.
 
 A versão anterior de produção é a v26.12.1, commit `468ae1c6fa2b3f2cd45a1734baae1190512932af`. O cache passa de `fdo-v26-12-1` para `fdo-v26-12-2`. Não há migração de dados, e nenhuma receita, peso, fermento, tempo ou regra de produção mudou.
 
-Os arquivos da entrega são `index.html` (valor da Tourage e número da versão), `sw.js`, `tools/validate_fdo.py`, `tools/test_etiquetas_caixas_v2610.js` e este resumo.
+Os arquivos da entrega são `index.html` (valor da Tourage e número da versão), `sw.js`, `tools/validate_fdo.py`, `tools/test_etiquetas_caixas_v2610.js`, `.github/workflows/validate-fdo.yml` e este resumo.
+
+Na verificação automática, o teste das Rules passou a usar Java 25: a versão atual do firebase-tools recusa Java anterior ao 25, e o teste falhava por isso, sem relação com o aplicativo.
 
 ## Conferências
 
