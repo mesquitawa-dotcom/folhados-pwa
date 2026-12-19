@@ -1,6 +1,6 @@
 // Folhados d'Ouro — Service Worker
 // Versão do cache: incrementada a TODA entrega.
-const CACHE='fdo-v26-12-1';
+const CACHE='fdo-v26-12-2';
 const ASSETS=[
   './',
   './index.html',
