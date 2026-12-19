@@ -40,6 +40,7 @@ const run=s=>vm.runInContext(s,ctx);
   assert.equal(run("CX_ETQ_PRODUTOS['PAIN SUISSE']"),40);
   assert.equal(run("CX_ETQ_PRODUTOS['FLAT CROISSANTS']"),30);
   assert.equal(run("CX_ETQ_PRODUTOS.DANISH"),40);
+  assert.equal(run("CX_ETQ_PRODUTOS.TOURAGE"),40);
   assert.equal(run("Object.hasOwn(CX_ETQ_PRODUTOS,'PAIN')"),false);
   assert.equal(run("outPadrao().auto"),true);
   assert.equal(run("outNormalizar({margem:99}).margem"),16);
